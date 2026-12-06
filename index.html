@@ -444,6 +444,14 @@ h1, h2, h3, p { margin: 0; }
     });
     if (changed) save();
   }
+  var qCache = {};
+  function ensureQ(p) {
+    var k = p.eid + '-' + p.n;
+    if (examCache[p.eid] && examCache[p.eid].by[p.n]) return Promise.resolve(examCache[p.eid].by[p.n]);
+    if (qCache[k]) return qCache[k];
+    qCache[k] = getJSON('data/q/' + k + '.json').catch(function (e) { delete qCache[k]; throw e; });
+    return qCache[k];
+  }
   function ensureExam(eid) {
     if (examCache[eid]) return Promise.resolve(examCache[eid]);
     if (examP[eid]) return examP[eid];
@@ -506,6 +514,7 @@ h1, h2, h3, p { margin: 0; }
   }
   window.addEventListener('popstate', function () {
     if (navSkip) { navSkip = false; return; }
+    if (closeOverlays()) return;
     if (navDepth > 0) navDepth--;
     if (!$('#modal').hidden) closeModal();
     if (curView === 'quizView' && session) {
@@ -609,10 +618,9 @@ h1, h2, h3, p { margin: 0; }
   function startPractice(gids, count) {
     var picks = resolve(prioritise(gids), count);
     if (!picks.length) return Promise.resolve();
-    var eids = Object.keys(picks.reduce(function (a, p) { a[p.eid] = 1; return a; }, {}));
     $('#loadErr').hidden = true; setBusy(true);
-    return Promise.all(eids.map(ensureExam)).then(function () {
-      var qs = picks.map(function (p) { return build(p.eid, examCache[p.eid].by[p.n]); });
+    return Promise.all(picks.map(ensureQ)).then(function (rows) {
+      var qs = picks.map(function (p, i) { return build(p.eid, rows[i]); });
       session = { mode: 'practice', qs: qs, pool: gids, i: 0, picks: {}, done: false };
       setBusy(false); show('quizView'); renderQuiz();
     }).catch(function () { setBusy(false); fail(); });
@@ -838,8 +846,18 @@ h1, h2, h3, p { margin: 0; }
     zoom = 2.2; applyZoom();
     $('#diagram').hidden = false; document.body.style.overflow = 'hidden';
     $('#diagBody').scrollTo(0, 0);
+    pushOverlay();
   }
-  $('#diagClose').onclick = function () { $('#diagram').hidden = true; document.body.style.overflow = ''; };
+  function pushOverlay() { try { history.pushState({ o: 1 }, ''); } catch (e) {} }
+  function closeOverlays() {
+    var id = !$('#diagram').hidden ? 'diagram' : (!$('#review').hidden ? 'review' : '');
+    if (!id) return false;
+    $('#' + id).hidden = true;
+    document.body.style.overflow = ($('#diagram').hidden && $('#review').hidden) ? '' : 'hidden';
+    return true;
+  }
+  function backOverlay() { if (history.state && history.state.o) history.back(); else closeOverlays(); }
+  $('#diagClose').onclick = backOverlay;
   $('#zoomIn').onclick = function () { zoom = Math.min(4, +(zoom + 0.4).toFixed(1)); applyZoom(); };
   $('#zoomOut').onclick = function () { zoom = Math.max(1, +(zoom - 0.4).toFixed(1)); applyZoom(); };
 
@@ -847,8 +865,9 @@ h1, h2, h3, p { margin: 0; }
     renderQuestion($('#reviewBody'), q, { selected: p, reveal: true });
     $('#review').hidden = false; document.body.style.overflow = 'hidden';
     $('#reviewBody').scrollTo(0, 0);
+    pushOverlay();
   }
-  $('#reviewClose').onclick = function () { $('#review').hidden = true; document.body.style.overflow = ''; };
+  $('#reviewClose').onclick = backOverlay;
 
   function openModal(html) { $('#modalBox').innerHTML = html; $('#modal').hidden = false; var b = document.querySelector('#modalBox button'); if (b) b.focus(); }
   function closeModal() { $('#modal').hidden = true; }
