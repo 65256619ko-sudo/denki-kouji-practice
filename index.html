@@ -1,0 +1,836 @@
+<title>電工2種 毎日ドリル</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: one narrow column like a phone app. Streak and calendar first, then the ways to practice. */
+:root {
+  /* VVF sheath grey, ink navy, vinyl-tape amber; green and red are reserved for right and wrong */
+  --bg: #ECEFF2;
+  --surface: #FFFFFF;
+  --ink: #15202B;
+  --muted: #566472;
+  --line: #D3DAE1;
+  --primary: #17324D;
+  --primary-ink: #FFFFFF;
+  --accent: #E8A500;
+  --accent-ink: #2B2000;
+  --heat1: #F7E3A6;
+  --heat2: #F0C650;
+  --heat3: #E8A500;
+  --ok: #1B7F47;
+  --ok-bg: #E2F3E9;
+  --ng: #BE3A2D;
+  --ng-bg: #FBE5E2;
+  --paper: #FFFFFF;
+  --paper-line: #C9D1D8;
+  --focus: #0B63C5;
+  --font: "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --num: "Barlow Condensed", "Arial Narrow", "Noto Sans JP", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E161E;
+    --surface: #17212B;
+    --ink: #E7ECF1;
+    --muted: #9AA8B5;
+    --line: #2B3A48;
+    --primary: #3C73AB;
+    --primary-ink: #FFFFFF;
+    --accent: #F2B72A;
+    --accent-ink: #2B2000;
+    --heat1: #5A4A18;
+    --heat2: #9A7A18;
+    --heat3: #F2B72A;
+    --ok: #52C486;
+    --ok-bg: #153325;
+    --ng: #F08377;
+    --ng-bg: #3A1D1A;
+    --paper-line: #3A4856;
+    --focus: #6FB1FF;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E161E;
+  --surface: #17212B;
+  --ink: #E7ECF1;
+  --muted: #9AA8B5;
+  --line: #2B3A48;
+  --primary: #3C73AB;
+  --primary-ink: #FFFFFF;
+  --accent: #F2B72A;
+  --accent-ink: #2B2000;
+  --heat1: #5A4A18;
+  --heat2: #9A7A18;
+  --heat3: #F2B72A;
+  --ok: #52C486;
+  --ok-bg: #153325;
+  --ng: #F08377;
+  --ng-bg: #3A1D1A;
+  --paper-line: #3A4856;
+  --focus: #6FB1FF;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 40px;
+  -webkit-text-size-adjust: 100%;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wrap { width: 100%; max-width: 560px; margin-inline: auto; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+h1, h2, h3, p { margin: 0; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+
+/* header */
+.top { display: flex; flex-direction: column; gap: 2px; padding: 6px 2px 2px; }
+.top h1 { font-size: 22px; font-weight: 700; letter-spacing: .02em; text-wrap: balance; }
+.top p { color: var(--muted); font-size: 13px; }
+
+/* cards */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.label { font-size: 12px; letter-spacing: .08em; color: var(--muted); font-weight: 500; }
+
+/* streak */
+.streak { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: end; }
+.streak .big { font-size: 76px; line-height: .9; font-weight: 700; color: var(--ink); }
+.streak .unit { font-size: 15px; font-weight: 700; margin-left: 4px; }
+.streak .msg { align-self: center; font-weight: 500; font-size: 14px; line-height: 1.5; text-wrap: balance; }
+.bar { grid-column: 1 / -1; margin-top: 12px; height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; width: 0; transition: width .35s ease; }
+.bar-note { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.bar-note b { color: var(--ink); font-weight: 700; }
+
+/* calendar */
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal-head h2 { font-size: 16px; font-weight: 700; }
+.icon-btn { width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; font-size: 18px; line-height: 1; }
+.icon-btn:disabled { opacity: .35; cursor: default; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal .dow { text-align: center; font-size: 11px; color: var(--muted); padding-bottom: 2px; }
+.cal .d { aspect-ratio: 1 / 1; border-radius: 6px; border: 1px solid var(--line); display: grid; place-items: center; font-size: 12px; position: relative; background: transparent; color: var(--muted); }
+.cal .d.pad { border-color: transparent; }
+.cal .d.l1 { background: var(--heat1); border-color: transparent; color: var(--ink); }
+.cal .d.l2 { background: var(--heat2); border-color: transparent; color: #2B2000; }
+.cal .d.l3 { background: var(--heat3); border-color: transparent; color: #2B2000; font-weight: 700; }
+.cal .d.today { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cal .d.rest { border-style: dashed; border-color: var(--muted); }
+.cal .d.rest::after { content: "休"; position: absolute; bottom: 1px; right: 3px; font-size: 9px; color: var(--muted); }
+.legend { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); margin-top: 10px; flex-wrap: wrap; }
+.legend i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line); display: inline-block; }
+.legend i.l1 { background: var(--heat1); } .legend i.l2 { background: var(--heat2); } .legend i.l3 { background: var(--heat3); }
+.rule { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+/* start list */
+.start { display: flex; flex-direction: column; gap: 10px; }
+.btn { border: 0; border-radius: 10px; padding: 14px 16px; text-align: left; display: flex; flex-direction: column; gap: 2px; min-height: 56px; }
+.btn .t { font-weight: 700; font-size: 16px; }
+.btn .s { font-size: 12.5px; opacity: .85; }
+.btn.primary { background: var(--primary); color: var(--primary-ink); }
+.btn.line { background: var(--surface); border: 1px solid var(--line); }
+.btn.line .s { color: var(--muted); opacity: 1; }
+.btn:disabled { opacity: .5; cursor: default; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 6px 16px; min-height: 40px; font-weight: 500; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-height: 44px; max-width: 220px; }
+.settings { display: flex; flex-direction: column; gap: 16px; }
+.small { font-size: 12.5px; color: var(--muted); }
+.linkbtn { background: none; border: 0; padding: 4px 0; color: var(--muted); text-decoration: underline; text-align: left; min-height: 36px; }
+.foot { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; padding: 4px 2px; }
+
+/* category list */
+.cats { display: flex; flex-direction: column; gap: 8px; }
+.cat { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-height: 56px; text-align: left; width: 100%; }
+.cat .n { font-weight: 700; }
+.cat .m { font-size: 12.5px; color: var(--muted); text-align: right; }
+
+/* screens */
+.bar-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: env(safe-area-inset-top, 0px); background: var(--bg); padding-block: 8px; z-index: 5; }
+.bar-top .mid { flex: 1; text-align: center; font-weight: 700; min-width: 0; }
+.bar-top .mid small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.tbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 0 14px; min-height: 40px; font-weight: 500; white-space: nowrap; }
+.paper { background: var(--paper); border: 1px solid var(--paper-line); border-radius: 8px; padding: 10px; display: flex; justify-content: center; min-width: 0; }
+.paper img { display: block; max-width: 100%; height: auto; }
+.q { display: flex; flex-direction: column; gap: 12px; }
+.diagbtn { border: 2px solid var(--primary); background: var(--surface); color: var(--ink); border-radius: 10px; min-height: 48px; font-weight: 700; }
+.choices { display: flex; flex-direction: column; gap: 10px; }
+.choices.grid { display: grid; grid-template-columns: 1fr 1fr; }
+.choice { position: relative; text-align: left; border: 2px solid var(--paper-line); background: var(--paper); border-radius: 10px; padding: 12px 12px; min-height: 56px; display: flex; flex-direction: column; justify-content: center; gap: 6px; color: #15202B; min-width: 0; }
+.choice img { display: block; max-width: 100%; height: auto; }
+.choice .mk { display: none; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 99px; align-self: flex-start; }
+.choice.is-ok { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok); }
+.choice.is-ok .mk { display: inline-block; background: var(--ok); color: #fff; }
+.choice.is-ng { border-color: var(--ng); box-shadow: 0 0 0 2px var(--ng); }
+.choice.is-ng .mk { display: inline-block; background: var(--ng); color: #fff; }
+.choice.picked:not(.is-ok):not(.is-ng) { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+.choices.locked .choice { cursor: default; }
+.verdict { border-radius: 10px; padding: 12px 14px; font-weight: 700; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.verdict.ok { background: var(--ok-bg); color: var(--ok); }
+.verdict.ng { background: var(--ng-bg); color: var(--ng); }
+.cite { font-size: 12px; color: var(--muted); }
+.footbar { position: sticky; bottom: 0; background: var(--bg); padding-top: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; z-index: 5; }
+.footbar .btn { flex: 1; align-items: center; justify-content: center; text-align: center; }
+
+/* result */
+.score { display: flex; align-items: baseline; gap: 8px; }
+.score .big { font-size: 64px; line-height: 1; font-weight: 700; }
+.score .of { color: var(--muted); font-size: 16px; }
+.pill { display: inline-block; padding: 2px 12px; border-radius: 99px; font-weight: 700; font-size: 13px; }
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.ng { background: var(--ng-bg); color: var(--ng); }
+.wrong { display: flex; flex-direction: column; gap: 10px; }
+.wrong button { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-height: 56px; width: 100%; align-items: center; }
+.wrong .a { color: var(--muted); font-size: 12.5px; }
+
+/* overlays */
+.overlay { position: fixed; inset: 0; background: var(--bg); z-index: 50; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.overlay .hd { display: flex; gap: 8px; align-items: center; padding-block: 8px; }
+.overlay .hd .sp { flex: 1; }
+.overlay .body { flex: 1; overflow: auto; border: 1px solid var(--paper-line); border-radius: 8px; background: var(--paper); -webkit-overflow-scrolling: touch; }
+.overlay .body img { display: block; max-width: none; height: auto; }
+.modal { position: fixed; inset: 0; background: rgba(5, 10, 15, .6); z-index: 60; display: grid; place-items: center; padding: 20px; }
+.modal .box { background: var(--surface); border-radius: 12px; border: 1px solid var(--line); padding: 20px; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 14px; max-height: 90vh; overflow: auto; }
+.modal .box h3 { font-size: 17px; }
+.modal .acts { display: flex; gap: 10px; }
+.modal .acts .btn { flex: 1; align-items: center; text-align: center; justify-content: center; }
+.err { color: var(--ng); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+
+.expl { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.expl h3 { font-size: 13px; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.expl p { white-space: pre-line; font-size: 15px; line-height: 1.75; }
+.expl.none p { color: var(--muted); font-size: 13px; }
+.exlist { display: flex; flex-direction: column; gap: 8px; }
+.exrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-height: 60px; text-align: left; width: 100%; }
+.exrow .n { font-weight: 700; }
+.exrow .d { font-size: 12px; color: var(--muted); }
+.exrow .m { font-size: 13px; color: var(--muted); text-align: right; white-space: nowrap; }
+.exrow .m b { color: var(--ink); }
+.also { font-size: 12px; color: var(--muted); }
+.msg-load { font-size: 13px; color: var(--muted); }
+</style>
+
+<div class="wrap" id="app">
+  <!-- HOME -->
+  <section id="home" class="wrap" style="gap:14px">
+    <header class="top">
+      <h1>電工2種 毎日ドリル</h1>
+      <p>第二種電気工事士 筆記（学科）試験の過去問を、毎日少しずつ。</p>
+    </header>
+
+    <div class="card streak" id="streakCard" aria-live="polite">
+      <div><span class="big num" id="streakNum">0</span><span class="unit">日連続</span></div>
+      <div class="msg" id="streakMsg">今日から始めましょう。</div>
+      <div class="bar" role="progressbar" aria-label="今日の進み具合" aria-valuemin="0" aria-valuemax="100" id="todayBar"><i id="todayFill"></i></div>
+      <div class="bar-note"><span>今日 <b class="num" id="todayN">0</b> / <span class="num" id="goalN">5</span> 問</span><span id="restNote"></span></div>
+    </div>
+
+    <div class="card">
+      <div class="cal-head">
+        <button class="icon-btn" id="calPrev" aria-label="前の月">‹</button>
+        <h2 id="calTitle"></h2>
+        <button class="icon-btn" id="calNext" aria-label="次の月">›</button>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="legend"><span>少</span><i class="l1"></i><i class="l2"></i><i class="l3"></i><span>多（目標の2倍で最も濃い色）</span></div>
+      <p class="rule">目標の問題数に届いた日が連続日数に入ります。7日に1回までのお休み（休）は、連続が切れません。</p>
+    </div>
+
+    <div class="start">
+      <button class="btn primary" id="goToday"><span class="t" id="todayTitle">今日の練習を始める</span><span class="s" id="todaySub"></span></button>
+      <button class="btn line" id="goCat"><span class="t">分野別に練習</span><span class="s">苦手な分野だけをまとめて解く</span></button>
+      <button class="btn line" id="goExam"><span class="t">本番形式（回を選んで50問）</span><span class="s">解き終わってから採点。合格ラインは30問（60点）</span></button>
+      <button class="btn line" id="goWrong"><span class="t">間違えた問題を復習</span><span class="s" id="wrongSub"></span></button>
+      <p class="err" id="loadErr" hidden></p>
+      <p class="msg-load" id="loadMsg" hidden>問題を読み込んでいます…</p>
+    </div>
+
+    <div class="card settings">
+      <div class="field">
+        <span class="label">1日の目標</span>
+        <div class="row" id="goalChips"></div>
+      </div>
+      <div class="field">
+        <label class="label" for="examDate">試験日（任意）</label>
+        <input type="date" id="examDate">
+        <span class="small" id="examNote"></span>
+      </div>
+    </div>
+
+    <footer class="foot">
+      <p>収録：令和4年度下期〜令和8年度上期の学科試験 11回分（550問）。同じ問題が複数の回に出ている場合は、1問として復習の記録をまとめます。</p>
+      <p>問題と解答は電気技術者試験センターが公表した過去問題です。教育目的で、出典を明記して使用しています。問題文と図は原文のままで、1問ずつに分けて表示しています。</p>
+      <p>学習の記録は、このブラウザの中だけに保存されます。</p>
+      <button class="linkbtn" id="resetBtn">学習の記録を消す</button>
+    </footer>
+  </section>
+
+  <!-- CATEGORY -->
+  <section id="catView" class="wrap" hidden>
+    <div class="bar-top"><button class="tbtn" data-home>‹ ホーム</button><div class="mid">分野別に練習</div><span style="width:78px"></span></div>
+    <p class="small">分野を選ぶと、復習が必要な問題と未挑戦の問題から、目標の問題数ぶん出ます。</p>
+    <div class="cats" id="catList"></div>
+  </section>
+
+  <!-- EXAM PICKER -->
+  <section id="examView" class="wrap" hidden>
+    <div class="bar-top"><button class="tbtn" data-home>‹ ホーム</button><div class="mid">本番形式</div><span style="width:78px"></span></div>
+    <p class="small">1回分の50問を、続けて解いてから採点します。1問ごとの正誤は、採点まで表示されません。</p>
+    <div class="exlist" id="exList"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quizView" class="wrap" hidden>
+    <div class="bar-top">
+      <button class="tbtn" id="quitBtn">やめる</button>
+      <div class="mid"><span id="qProg" class="num" style="font-size:20px"></span><small id="qCat"></small></div>
+      <button class="tbtn" id="finishBtn" hidden>採点する</button>
+      <span id="topSpacer" style="width:78px"></span>
+    </div>
+    <div id="qHost"></div>
+    <div class="footbar" id="footBar"></div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="resultView" class="wrap" hidden></section>
+</div>
+
+<div class="overlay" id="diagram" hidden>
+  <div class="hd">
+    <button class="tbtn" id="diagClose">‹ 問題に戻る</button>
+    <span class="sp"></span>
+    <button class="icon-btn" id="zoomOut" aria-label="縮小">−</button>
+    <button class="icon-btn" id="zoomIn" aria-label="拡大">+</button>
+  </div>
+  <div class="body" id="diagBody"><img id="diagImg" alt="配線図"></div>
+</div>
+
+<div class="overlay" id="review" hidden>
+  <div class="hd"><button class="tbtn" id="reviewClose">‹ 結果に戻る</button></div>
+  <div class="body" id="reviewBody" style="padding:12px;background:var(--bg);border:0"></div>
+</div>
+
+<div class="modal" id="modal" hidden><div class="box" id="modalBox"></div></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'denko2-drill-v1';
+  var INTERVALS = [0, 1, 3, 7, 14];
+  var CATS = ['基礎理論', '配線設計', '器具・材料・工具', '施工方法', '検査・測定', '法令', '配線図'];
+  var KANA = ['イ', 'ロ', 'ハ', 'ニ'];
+  var IMG_SCALE = 0.9;
+  var $ = function (s) { return document.querySelector(s); };
+
+  /* ---------- storage ---------- */
+  var mem = null;
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { raw = mem; }
+    var s = null;
+    try { s = raw ? JSON.parse(raw) : null; } catch (e) { s = null; }
+    if (!s || s.v !== 1) s = { v: 1, days: {}, cards: {}, goal: 5, exam: '', scores: {} };
+    if (!s.scores) s.scores = {};
+    return s;
+  }
+  var state = load();
+  function save() {
+    var raw = JSON.stringify(state);
+    mem = raw;
+    try { localStorage.setItem(KEY, raw); } catch (e) { /* keep in memory only */ }
+  }
+
+  /* ---------- dates (day numbers, so month lengths and clock changes never matter) ---------- */
+  function dnOfKey(k) { var p = k.split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
+  function keyOfDn(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
+  function todayDn() { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
+
+  /* ---------- streak: days that reached the goal; one rest day allowed per 7 days ---------- */
+  function calcStreak(days, goal, today) {
+    function met(n) { var d = days[keyOfDn(n)]; return !!d && d.n >= goal; }
+    var first = null;
+    Object.keys(days).forEach(function (k) {
+      if (days[k].n >= goal) { var n = dnOfKey(k); if (first === null || n < first) first = n; }
+    });
+    if (first === null) return { count: 0, todayDone: false, rests: [] };
+    var todayDone = met(today);
+    var count = todayDone ? 1 : 0;
+    var rests = [];
+    for (var n = today - 1; n >= first; n--) {
+      if (met(n)) count++;
+      else if (rests.every(function (r) { return r - n >= 7; })) rests.push(n);
+      else break;
+    }
+    return { count: count, todayDone: todayDone, rests: rests };
+  }
+  window.__calcStreak = calcStreak;
+
+  /* ---------- spaced review ---------- */
+  function review(card, correct, today) {
+    card = card || { box: 0, seen: 0, ok: 0, due: today, last: 1 };
+    card.seen++;
+    if (correct) { card.ok++; card.box = Math.min(card.box + 1, 4); card.due = today + INTERVALS[card.box]; }
+    else { card.box = 0; card.due = today; }
+    card.last = correct ? 1 : 0;
+    return card;
+  }
+  window.__review = review;
+
+  function record(q, correct) {
+    var t = todayDn(), k = keyOfDn(t);
+    var d = state.days[k] || { n: 0, c: 0 };
+    d.n++; if (correct) d.c++;
+    state.days[k] = d;
+    state.cards[q.g] = review(state.cards[q.g], correct, t);
+  }
+
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; }
+    return a;
+  }
+  /* order group ids: due for review first, then never tried, then the rest by due date */
+  function prioritise(gids) {
+    var t = todayDn();
+    var due = gids.filter(function (g) { var c = state.cards[g]; return c && c.due <= t; })
+      .sort(function (a, b) { return state.cards[a].due - state.cards[b].due; });
+    var fresh = shuffle(gids.filter(function (g) { return !state.cards[g]; }));
+    var later = gids.filter(function (g) { var c = state.cards[g]; return c && c.due > t; })
+      .sort(function (a, b) { return state.cards[a].due - state.cards[b].due; });
+    return due.concat(fresh, later);
+  }
+
+  /* ---------- data ---------- */
+  var meta = null, expl = {}, metaP = null;
+  var examCache = {}, examP = {};
+  function getJSON(url) {
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function ensureMeta() {
+    if (meta) return Promise.resolve(meta);
+    if (metaP) return metaP;
+    metaP = Promise.all([getJSON('data/meta.json'), getJSON('data/expl.json').catch(function () { return {}; })]).then(function (r) {
+      meta = r[0]; expl = r[1] || {}; meta.examById = {};
+      meta.exams.forEach(function (e) { meta.examById[e.id] = e; });
+      migrate();
+      metaP = null;
+      return meta;
+    }).catch(function (e) { metaP = null; throw e; });
+    return metaP;
+  }
+  /* the first prototype stored review records as "r8-ueki:12"; fold them into question groups */
+  function migrate() {
+    var changed = false;
+    Object.keys(state.cards).forEach(function (k) {
+      var m = /^([a-z0-9-]+):(\d+)$/.exec(k);
+      if (!m) return;
+      var hit = null;
+      Object.keys(meta.groups).some(function (g) {
+        return meta.groups[g].occ.some(function (o) { if (o[0] === m[1] && o[1] === +m[2]) { hit = g; return true; } return false; });
+      });
+      if (hit && !state.cards[hit]) state.cards[hit] = state.cards[k];
+      delete state.cards[k]; changed = true;
+    });
+    if (changed) save();
+  }
+  function ensureExam(eid) {
+    if (examCache[eid]) return Promise.resolve(examCache[eid]);
+    if (examP[eid]) return examP[eid];
+    examP[eid] = getJSON('data/exam-' + eid + '.json').then(function (j) {
+      var by = {}; j.q.forEach(function (q) { by[q.n] = q; });
+      examCache[eid] = { id: eid, q: j.q, by: by };
+      delete examP[eid];
+      return examCache[eid];
+    }).catch(function (e) { delete examP[eid]; throw e; });
+    return examP[eid];
+  }
+  function build(eid, qq) {
+    var e = meta.examById[eid], g = meta.groups[qq.g];
+    return { g: qq.g, eid: eid, n: qq.n, a: qq.a, s: qq.s, c: qq.c, cat: (expl[qq.g] && expl[qq.g].cat) || g.cat,
+             label: e.label, source: e.source, occ: g.occ };
+  }
+
+  /* choose which appearance of each question to show, loading as few exam files as possible */
+  function resolve(gids, n) {
+    var allowed = {}, fresh = 0, out = [];
+    Object.keys(examCache).forEach(function (k) { allowed[k] = true; });
+    function tryPass(limit) {
+      for (var i = 0; i < gids.length && out.length < n; i++) {
+        var g = gids[i];
+        if (out.some(function (o) { return o.g === g; })) continue;
+        var occ = meta.groups[g].occ;
+        var hit = occ.filter(function (o) { return allowed[o[0]]; })[0];
+        if (!hit) {
+          if (fresh >= limit) continue;
+          hit = occ[0]; allowed[hit[0]] = true; fresh++;
+        }
+        out.push({ g: g, eid: hit[0], n: hit[1] });
+      }
+    }
+    tryPass(2);
+    if (out.length < n) tryPass(99);
+    return out;
+  }
+
+  /* ---------- views ---------- */
+  var views = ['home', 'catView', 'examView', 'quizView', 'resultView'];
+  function show(id) {
+    views.forEach(function (v) { $('#' + v).hidden = v !== id; });
+    window.scrollTo(0, 0);
+  }
+  function setBusy(on) {
+    $('#loadMsg').hidden = !on;
+    ['goToday', 'goCat', 'goExam', 'goWrong'].forEach(function (id) { var b = $('#' + id); if (b && id !== 'goWrong') b.disabled = on; });
+    if (!on) renderHome();
+  }
+
+  var calMonth = null;
+  function wrongGids() {
+    return Object.keys(state.cards).filter(function (g) { return state.cards[g].last === 0 && (!meta || meta.groups[g]); });
+  }
+  function renderHome() {
+    var t = todayDn(), goal = state.goal;
+    var st = calcStreak(state.days, goal, t);
+    var td = state.days[keyOfDn(t)] || { n: 0, c: 0 };
+    $('#streakNum').textContent = st.count;
+    var left = Math.max(goal - td.n, 0);
+    var msg;
+    if (st.todayDone) msg = '今日の目標を達成しました。';
+    else if (st.count > 0) msg = '今日あと' + left + '問で、連続が' + (st.count + 1) + '日になります。';
+    else if (Object.keys(state.days).length === 0) msg = '今日から始めましょう。まずは' + goal + '問です。';
+    else msg = 'また今日から始められます。あと' + left + '問で1日目です。';
+    $('#streakMsg').textContent = msg;
+    $('#todayN').textContent = td.n;
+    $('#goalN').textContent = goal;
+    var pct = Math.min(100, Math.round(td.n / goal * 100));
+    $('#todayFill').style.width = pct + '%';
+    $('#todayBar').setAttribute('aria-valuenow', pct);
+    var restUsed = st.rests.some(function (r) { return t - r <= 6; });
+    $('#restNote').textContent = st.count > 0 ? ('お休み枠：' + (restUsed ? '直近7日で使用済み' : '未使用')) : '';
+    renderCal(st);
+    var chips = $('#goalChips');
+    chips.innerHTML = '';
+    [3, 5, 10, 20].forEach(function (g) {
+      var b = document.createElement('button');
+      b.className = 'chip'; b.textContent = g + '問'; b.setAttribute('aria-pressed', String(g === goal));
+      b.onclick = function () { state.goal = g; save(); renderHome(); };
+      chips.appendChild(b);
+    });
+    $('#examDate').value = state.exam || '';
+    var en = '';
+    if (state.exam) {
+      var diff = dnOfKey(state.exam) - t;
+      en = diff > 0 ? '試験まであと' + diff + '日' : diff === 0 ? '今日が試験日です。' : '設定した試験日は過ぎています。';
+    }
+    $('#examNote').textContent = en;
+    $('#todaySub').textContent = '目標' + goal + '問。復習が必要な問題を先に出します。';
+    var wrong = wrongGids().length;
+    $('#wrongSub').textContent = wrong > 0 ? '直近で間違えた問題が' + wrong + '問あります' : 'まだ間違えた問題はありません';
+    $('#goWrong').disabled = wrong === 0;
+  }
+
+  function renderCal(st) {
+    var now = new Date();
+    if (!calMonth) calMonth = { y: now.getFullYear(), m: now.getMonth() };
+    var y = calMonth.y, m = calMonth.m;
+    $('#calTitle').textContent = y + '年' + (m + 1) + '月';
+    var host = $('#cal'); host.innerHTML = '';
+    '日月火水木金土'.split('').forEach(function (w) { var e = document.createElement('div'); e.className = 'dow'; e.textContent = w; host.appendChild(e); });
+    var firstDow = new Date(y, m, 1).getDay();
+    var len = new Date(y, m + 1, 0).getDate();
+    for (var i = 0; i < firstDow; i++) { var p = document.createElement('div'); p.className = 'd pad'; host.appendChild(p); }
+    var t = todayDn(), goal = state.goal;
+    for (var d = 1; d <= len; d++) {
+      var dn = Math.round(Date.UTC(y, m, d) / 864e5);
+      var k = keyOfDn(dn), rec = state.days[k], n = rec ? rec.n : 0;
+      var cls = 'd';
+      if (n >= goal * 2) cls += ' l3'; else if (n >= goal) cls += ' l2'; else if (n > 0) cls += ' l1';
+      if (dn === t) cls += ' today';
+      if (st.rests.indexOf(dn) >= 0) cls += ' rest';
+      var e = document.createElement('div');
+      e.className = cls; e.textContent = d;
+      e.setAttribute('aria-label', (m + 1) + '月' + d + '日 ' + n + '問');
+      host.appendChild(e);
+    }
+    var cur = new Date();
+    $('#calNext').disabled = (y > cur.getFullYear()) || (y === cur.getFullYear() && m >= cur.getMonth());
+  }
+  $('#calPrev').onclick = function () { calMonth.m--; if (calMonth.m < 0) { calMonth.m = 11; calMonth.y--; } renderHome(); };
+  $('#calNext').onclick = function () { calMonth.m++; if (calMonth.m > 11) { calMonth.m = 0; calMonth.y++; } renderHome(); };
+  $('#examDate').onchange = function (e) { state.exam = e.target.value || ''; save(); renderHome(); };
+
+  /* ---------- starting sessions ---------- */
+  var session = null;
+  function fail() {
+    var e = $('#loadErr'); e.hidden = false;
+    e.textContent = '問題データを読み込めませんでした。通信を確かめて、もう一度押してください。';
+  }
+  function startPractice(gids, count) {
+    var picks = resolve(prioritise(gids), count);
+    if (!picks.length) return Promise.resolve();
+    var eids = Object.keys(picks.reduce(function (a, p) { a[p.eid] = 1; return a; }, {}));
+    $('#loadErr').hidden = true; setBusy(true);
+    return Promise.all(eids.map(ensureExam)).then(function () {
+      var qs = picks.map(function (p) { return build(p.eid, examCache[p.eid].by[p.n]); });
+      session = { mode: 'practice', qs: qs, pool: gids, i: 0, picks: {}, done: false };
+      setBusy(false); show('quizView'); renderQuiz();
+    }).catch(function () { setBusy(false); fail(); });
+  }
+  function startExam(eid) {
+    $('#loadErr').hidden = true;
+    var host = $('#exList'); host.setAttribute('aria-busy', 'true');
+    return ensureExam(eid).then(function (ex) {
+      host.removeAttribute('aria-busy');
+      var qs = ex.q.slice().sort(function (a, b) { return a.n - b.n; }).map(function (q) { return build(eid, q); });
+      session = { mode: 'exam', eid: eid, qs: qs, pool: null, i: 0, picks: {}, done: false };
+      show('quizView'); renderQuiz();
+    }).catch(function () { host.removeAttribute('aria-busy'); fail(); });
+  }
+  function allGids() { return Object.keys(meta.groups); }
+  function withMeta(fn) {
+    $('#loadErr').hidden = true;
+    ensureMeta().then(fn).catch(fail);
+  }
+  $('#goToday').onclick = function () { withMeta(function () { startPractice(allGids(), state.goal); }); };
+  $('#goWrong').onclick = function () { withMeta(function () { var w = wrongGids(); startPractice(w, Math.max(state.goal, 5)); }); };
+  $('#goCat').onclick = function () { withMeta(function () { renderCats(); show('catView'); }); };
+  $('#goExam').onclick = function () { withMeta(function () { renderExams(); show('examView'); }); };
+  document.querySelectorAll('[data-home]').forEach(function (b) { b.onclick = function () { renderHome(); show('home'); }; });
+
+  function catOf(g) { return (expl[g] && expl[g].cat) || meta.groups[g].cat; }
+  function renderCats() {
+    var host = $('#catList'); host.innerHTML = '';
+    CATS.forEach(function (c) {
+      var pool = allGids().filter(function (g) { return catOf(g) === c; });
+      if (!pool.length) return;
+      var seen = 0, ok = 0, dueN = 0, t = todayDn();
+      pool.forEach(function (g) { var cd = state.cards[g]; if (cd) { seen += cd.seen; ok += cd.ok; if (cd.due <= t) dueN++; } });
+      var b = document.createElement('button'); b.className = 'cat';
+      var metaTxt = pool.length + '問' + (seen ? ' ・ 正答率 ' + Math.round(ok / seen * 100) + '%' : ' ・ 未挑戦') + (dueN ? ' ・ 復習' + dueN + '問' : '');
+      b.innerHTML = '<span class="n"></span><span class="m"></span>';
+      b.firstChild.textContent = c; b.lastChild.textContent = metaTxt;
+      b.onclick = function () { startPractice(pool, Math.max(state.goal, 5)); };
+      host.appendChild(b);
+    });
+  }
+  function renderExams() {
+    var host = $('#exList'); host.innerHTML = '';
+    meta.exams.forEach(function (e) {
+      var sc = state.scores[e.id];
+      var b = document.createElement('button'); b.className = 'exrow';
+      b.innerHTML = '<span><span class="n"></span><br><span class="d"></span></span><span class="m"></span>';
+      b.querySelector('.n').textContent = e.label;
+      b.querySelector('.d').textContent = e.date.slice(0, 4) + '年' + (+e.date.slice(5, 7)) + '月実施';
+      b.querySelector('.m').innerHTML = sc ? '最高 <b class="num">' + sc.best + '</b> / 50問' : '未挑戦';
+      b.onclick = function () { startExam(e.id); };
+      host.appendChild(b);
+    });
+  }
+
+  /* ---------- question rendering ---------- */
+  function sized(img) {
+    img.addEventListener('load', function () { img.style.width = Math.round(img.naturalWidth * IMG_SCALE) + 'px'; });
+  }
+  function citeText(q) {
+    var s = '出典：' + q.source + '（問' + q.n + '）　問題・図は原文のまま';
+    var others = q.occ.filter(function (o) { return !(o[0] === q.eid && o[1] === q.n); });
+    return { main: s, also: others.length ? '同じ問題が出た回：' + others.map(function (o) { return meta.examById[o[0]].label + ' 問' + o[1]; }).join('、') : '' };
+  }
+  function renderQuestion(host, q, o) {
+    host.innerHTML = '';
+    var art = document.createElement('article'); art.className = 'q';
+    var paper = document.createElement('div'); paper.className = 'paper';
+    var si = new Image(); si.alt = '問' + q.n; si.src = q.s; sized(si); paper.appendChild(si);
+    art.appendChild(paper);
+    if (q.n >= 31) {
+      var db = document.createElement('button'); db.className = 'diagbtn'; db.textContent = '配線図を見る（拡大できます）';
+      db.onclick = function () { openDiagram(q.eid); }; art.appendChild(db);
+    }
+    var grid = q.n >= 41;
+    var ch = document.createElement('div'); ch.className = 'choices' + (grid ? ' grid' : '') + (o.reveal ? ' locked' : '');
+    ch.setAttribute('role', 'group'); ch.setAttribute('aria-label', '選択肢');
+    q.c.forEach(function (src, i) {
+      var b = document.createElement('button'); b.className = 'choice'; b.type = 'button';
+      b.setAttribute('aria-label', KANA[i] + 'を選ぶ');
+      var im = new Image(); im.alt = '選択肢 ' + KANA[i]; im.src = src; sized(im);
+      var mk = document.createElement('span'); mk.className = 'mk';
+      b.appendChild(im); b.appendChild(mk);
+      if (o.reveal) {
+        if (i === q.a) { b.classList.add('is-ok'); mk.textContent = '正解'; }
+        else if (i === o.selected) { b.classList.add('is-ng'); mk.textContent = 'あなたの答え'; }
+        if (i === q.a && i === o.selected) mk.textContent = '正解（あなたの答え）';
+      } else if (i === o.selected) b.classList.add('picked');
+      b.onclick = function () { if (o.onPick && !o.reveal) o.onPick(i); };
+      ch.appendChild(b);
+    });
+    art.appendChild(ch);
+    if (o.reveal && o.selected != null) {
+      var ok = o.selected === q.a;
+      var v = document.createElement('div'); v.className = 'verdict ' + (ok ? 'ok' : 'ng');
+      v.innerHTML = '<span></span><span></span>';
+      v.firstChild.textContent = ok ? '正解です' : '不正解です';
+      v.lastChild.textContent = '正解：' + KANA[q.a];
+      art.appendChild(v);
+    }
+    if (o.reveal) {
+      var ex = expl[q.g];
+      var eb = document.createElement('div'); eb.className = 'expl' + (ex && ex.e ? '' : ' none');
+      eb.innerHTML = '<h3>解説</h3><p></p>';
+      eb.querySelector('p').textContent = ex && ex.e ? ex.e : 'この問題の解説は準備中です。';
+      art.appendChild(eb);
+    }
+    var cite = citeText(q);
+    var c = document.createElement('p'); c.className = 'cite'; c.textContent = cite.main; art.appendChild(c);
+    if (cite.also) { var al = document.createElement('p'); al.className = 'also'; al.textContent = cite.also; art.appendChild(al); }
+    host.appendChild(art);
+  }
+
+  function renderQuiz() {
+    var s = session, q = s.qs[s.i], isExam = s.mode === 'exam';
+    $('#qProg').textContent = (s.i + 1) + ' / ' + s.qs.length;
+    $('#qCat').textContent = isExam ? meta.examById[s.eid].label + ' ・ 問' + q.n : q.cat;
+    $('#finishBtn').hidden = !isExam; $('#topSpacer').hidden = isExam;
+    var answered = s.picks[s.i] != null;
+    renderQuestion($('#qHost'), q, {
+      selected: s.picks[s.i],
+      reveal: !isExam && answered,
+      onPick: function (i) {
+        s.picks[s.i] = i;
+        if (!isExam) { record(q, i === q.a); save(); }
+        renderQuiz();
+        if (!isExam) { var v = document.querySelector('.verdict'); if (v) v.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      }
+    });
+    var fb = $('#footBar'); fb.innerHTML = '';
+    var last = s.i === s.qs.length - 1;
+    if (isExam) {
+      var prev = document.createElement('button'); prev.className = 'btn line'; prev.innerHTML = '<span class="t">‹ 前へ</span>'; prev.disabled = s.i === 0;
+      prev.onclick = function () { s.i--; renderQuiz(); window.scrollTo(0, 0); };
+      var next = document.createElement('button'); next.className = 'btn primary';
+      next.innerHTML = '<span class="t"></span>'; next.firstChild.textContent = last ? '採点へ' : '次へ ›';
+      next.onclick = function () { if (last) confirmFinish(); else { s.i++; renderQuiz(); window.scrollTo(0, 0); } };
+      fb.appendChild(prev); fb.appendChild(next);
+    } else {
+      var nb = document.createElement('button'); nb.className = 'btn primary'; nb.disabled = !answered;
+      nb.innerHTML = '<span class="t"></span>'; nb.firstChild.textContent = last ? '結果を見る' : '次の問題へ ›';
+      nb.onclick = function () { if (last) finishSession(); else { s.i++; renderQuiz(); window.scrollTo(0, 0); } };
+      fb.appendChild(nb);
+    }
+  }
+  $('#quitBtn').onclick = function () {
+    if (session && session.mode === 'exam') {
+      openModal('<h3>本番形式をやめますか？</h3><p class="small">ここまでの解答は採点されず、記録にも入りません。</p><div class="acts"><button class="btn line" id="mBack"><span class="t">続ける</span></button><button class="btn primary" id="mOk"><span class="t">やめる</span></button></div>');
+      $('#mBack').onclick = closeModal;
+      $('#mOk').onclick = function () { closeModal(); session = null; renderHome(); show('home'); };
+    } else { session = null; renderHome(); show('home'); }
+  };
+  $('#finishBtn').onclick = confirmFinish;
+
+  function confirmFinish() {
+    var s = session, un = 0;
+    for (var i = 0; i < s.qs.length; i++) if (s.picks[i] == null) un++;
+    openModal('<h3>採点しますか？</h3><p class="small"></p><div class="acts"><button class="btn line" id="mBack"><span class="t">戻る</span></button><button class="btn primary" id="mOk"><span class="t">採点する</span></button></div>');
+    document.querySelector('#modalBox p').textContent = un ? '未解答が' + un + '問あります。未解答は不正解として数えます。' : 'すべて解答しました。';
+    $('#mBack').onclick = closeModal;
+    $('#mOk').onclick = function () { closeModal(); finishSession(); };
+  }
+
+  function finishSession() {
+    var s = session, correct = 0, wrong = [];
+    s.qs.forEach(function (q, i) {
+      var p = s.picks[i];
+      if (s.mode === 'exam' && p != null) record(q, p === q.a);
+      if (p === q.a) correct++; else wrong.push({ q: q, p: p });
+    });
+    if (s.mode === 'exam') {
+      var prev = state.scores[s.eid];
+      state.scores[s.eid] = { best: Math.max(correct, prev ? prev.best : 0), last: correct, date: keyOfDn(todayDn()) };
+    }
+    save();
+    s.done = true;
+    renderResult(correct, wrong);
+    show('resultView');
+  }
+
+  function renderResult(correct, wrong) {
+    var s = session, total = s.qs.length, host = $('#resultView');
+    var st = calcStreak(state.days, state.goal, todayDn());
+    var td = state.days[keyOfDn(todayDn())] || { n: 0 };
+    var html = '<div class="bar-top"><span style="width:78px"></span><div class="mid">結果</div><span style="width:78px"></span></div>';
+    html += '<div class="card"><div class="score"><span class="big num">' + correct + '</span><span class="of">/ ' + total + '問 正解</span></div>';
+    if (s.mode === 'exam') {
+      var pts = correct * 2, pass = pts >= 60;
+      html += '<p style="margin-top:8px"><span class="pill ' + (pass ? 'ok' : 'ng') + '">' + (pass ? '合格ライン到達' : '合格ラインまであと' + (30 - correct) + '問') + '</span> <span class="small">' + pts + '点（60点以上で合格）</span></p>';
+    }
+    html += '</div>';
+    html += '<div class="card"><p class="label">連続学習</p><p style="margin-top:4px"><span class="num" style="font-size:40px;font-weight:700">' + st.count + '</span> 日連続　<span class="small">今日 ' + td.n + ' / ' + state.goal + '問</span></p>';
+    html += '<p class="small" style="margin-top:4px">' + (st.todayDone ? '今日の目標を達成しました。' : '今日の目標まで、あと' + Math.max(state.goal - td.n, 0) + '問です。') + '</p></div>';
+    if (wrong.length) {
+      html += '<h2 style="font-size:16px;margin-top:4px">間違えた問題</h2><div class="wrong" id="wrongList"></div>';
+    } else {
+      html += '<div class="card"><p>全問正解です。</p></div>';
+    }
+    html += '<div class="start"><button class="btn primary" id="again"><span class="t">' + (s.mode === 'exam' ? 'もう一度、この回を解く' : 'もう1セット') + '</span></button><button class="btn line" id="toHome"><span class="t">ホームに戻る</span></button></div>';
+    host.innerHTML = html;
+    var wl = $('#wrongList');
+    if (wl) wrong.forEach(function (w) {
+      var b = document.createElement('button');
+      b.innerHTML = '<span><b></b><br><span class="a"></span></span><span class="small">見る ›</span>';
+      b.querySelector('b').textContent = (s.mode === 'exam' ? '問' + w.q.n : w.q.label + ' 問' + w.q.n) + '　' + w.q.cat;
+      b.querySelector('.a').textContent = '正解：' + KANA[w.q.a] + (w.p != null ? '　あなたの答え：' + KANA[w.p] : '　未解答');
+      b.onclick = function () { openReview(w.q, w.p); };
+      wl.appendChild(b);
+    });
+    $('#toHome').onclick = function () { session = null; renderHome(); show('home'); };
+    $('#again').onclick = function () {
+      if (s.mode === 'exam') startExam(s.eid);
+      else startPractice(s.pool, s.qs.length);
+    };
+  }
+
+  /* ---------- overlays ---------- */
+  var zoom = 2.2;
+  function applyZoom() { $('#diagImg').style.width = (zoom * 100) + '%'; }
+  function openDiagram(eid) {
+    var im = $('#diagImg'); im.src = 'diag/' + eid + '.webp';
+    im.alt = '配線図（' + meta.examById[eid].label + '）';
+    zoom = 2.2; applyZoom();
+    $('#diagram').hidden = false; document.body.style.overflow = 'hidden';
+    $('#diagBody').scrollTo(0, 0);
+  }
+  $('#diagClose').onclick = function () { $('#diagram').hidden = true; document.body.style.overflow = ''; };
+  $('#zoomIn').onclick = function () { zoom = Math.min(4, +(zoom + 0.4).toFixed(1)); applyZoom(); };
+  $('#zoomOut').onclick = function () { zoom = Math.max(1, +(zoom - 0.4).toFixed(1)); applyZoom(); };
+
+  function openReview(q, p) {
+    renderQuestion($('#reviewBody'), q, { selected: p, reveal: true });
+    $('#review').hidden = false; document.body.style.overflow = 'hidden';
+    $('#reviewBody').scrollTo(0, 0);
+  }
+  $('#reviewClose').onclick = function () { $('#review').hidden = true; document.body.style.overflow = ''; };
+
+  function openModal(html) { $('#modalBox').innerHTML = html; $('#modal').hidden = false; var b = document.querySelector('#modalBox button'); if (b) b.focus(); }
+  function closeModal() { $('#modal').hidden = true; }
+
+  $('#resetBtn').onclick = function () {
+    openModal('<h3>学習の記録を消しますか？</h3><p class="small">連続日数、カレンダー、復習の記録がすべて消えます。元に戻せません。</p><div class="acts"><button class="btn line" id="mBack"><span class="t">やめておく</span></button><button class="btn primary" id="mOk"><span class="t">消す</span></button></div>');
+    $('#mBack').onclick = closeModal;
+    $('#mOk').onclick = function () { state = { v: 1, days: {}, cards: {}, goal: 5, exam: '', scores: {} }; save(); calMonth = null; closeModal(); renderHome(); };
+  };
+
+  /* ---------- boot ---------- */
+  renderHome();
+  ensureMeta().then(renderHome).catch(function () { /* buttons retry on tap */ });
+})();
+</script>
