@@ -485,10 +485,40 @@ h1, h2, h3, p { margin: 0; }
 
   /* ---------- views ---------- */
   var views = ['home', 'catView', 'examView', 'quizView', 'resultView'];
-  function show(id) {
+  var curView = 'home', navDepth = 0, navSkip = false;
+  function setView(id) {
     views.forEach(function (v) { $('#' + v).hidden = v !== id; });
     window.scrollTo(0, 0);
+    curView = id;
   }
+  function show(id) {
+    var prev = curView;
+    setView(id);
+    try {
+      if (id === 'home') {
+        if (navDepth > 0) { var d = navDepth; navDepth = 0; navSkip = true; history.go(-d); }
+      } else if (id === 'resultView' && prev === 'quizView') {
+        history.replaceState({ v: id }, '');
+      } else if (id !== prev) {
+        history.pushState({ v: id }, ''); navDepth++;
+      }
+    } catch (e) {}
+  }
+  window.addEventListener('popstate', function () {
+    if (navSkip) { navSkip = false; return; }
+    if (navDepth > 0) navDepth--;
+    if (!$('#modal').hidden) closeModal();
+    if (curView === 'quizView' && session) {
+      /* 回答中の「戻る」は、やめる確認を出して、画面は動かさない */
+      try { history.pushState({ v: 'quizView' }, ''); navDepth++; } catch (e) {}
+      $('#quitBtn').onclick();
+      return;
+    }
+    var t = (history.state && history.state.v) || 'home';
+    if ((t === 'quizView' || t === 'resultView') && !session) t = 'home';
+    if (t === 'home') { navDepth = 0; renderHome(); }
+    setView(t);
+  });
   function setBusy(on) {
     $('#loadMsg').hidden = !on;
     ['goToday', 'goCat', 'goExam', 'goWrong'].forEach(function (id) { var b = $('#' + id); if (b && id !== 'goWrong') b.disabled = on; });
