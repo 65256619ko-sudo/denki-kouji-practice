@@ -247,6 +247,8 @@ h1, h2, h3, p { margin: 0; }
 .toast { position: fixed; left: 50%; transform: translate(-50%, 20px); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); background: var(--text); color: var(--bg); border-radius: 12px; padding: 10px 16px; font-weight: 700; font-size: 14px; max-width: min(92vw, 420px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 80; text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .nopts .lvcard, .nopts .pts { display: none; }
+.d.future { opacity: .55; }
+.d.examday { outline: 2px dashed var(--accent); outline-offset: -3px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -755,14 +757,19 @@ h1, h2, h3, p { margin: 0; }
       var cls = 'd';
       if (n >= goal * 2) cls += ' l3'; else if (n >= goal) cls += ' l2'; else if (n > 0) cls += ' l1';
       if (dn === t) cls += ' today';
+      if (dn > t) cls += ' future';
+      if (state.exam && dn === dnOfKey(state.exam)) cls += ' examday';
       if (st.rests.indexOf(dn) >= 0) cls += ' rest';
       var e = document.createElement('div');
       e.className = cls; e.textContent = d;
-      e.setAttribute('aria-label', (m + 1) + '月' + d + '日 ' + n + '問');
+      e.setAttribute('aria-label', (m + 1) + '月' + d + '日 ' + n + '問' + (cls.indexOf('examday') >= 0 ? '（試験日）' : ''));
+      if (cls.indexOf('examday') >= 0) e.title = '試験日';
       host.appendChild(e);
     }
     var cur = new Date();
-    $('#calNext').disabled = (y > cur.getFullYear()) || (y === cur.getFullYear() && m >= cur.getMonth());
+    var maxM = cur.getFullYear() * 12 + cur.getMonth() + 12;
+    if (state.exam) { var ed = dnOfKey(state.exam), edd = new Date(ed * 864e5); maxM = Math.max(maxM, edd.getUTCFullYear() * 12 + edd.getUTCMonth()); }
+    $('#calNext').disabled = y * 12 + m >= maxM;
   }
   function applyPtsMode() { document.body.classList.toggle('nopts', !!state.hidePts); }
   applyPtsMode();
