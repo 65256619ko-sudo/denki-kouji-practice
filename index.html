@@ -463,9 +463,20 @@ h1, h2, h3, p { margin: 0; }
     }).catch(function (e) { delete examP[eid]; throw e; });
     return examP[eid];
   }
+  /* data: URI の画像は、描画のたびに読み直されて遅いので、1回だけ Blob URL に変換して使い回す */
+  var blobCache = {};
+  function blobUrl(d) {
+    if (typeof d !== 'string' || d.indexOf('data:') !== 0) return d;
+    if (blobCache[d]) return blobCache[d];
+    try {
+      var i = d.indexOf(','), mime = d.slice(5, d.indexOf(';')), bin = atob(d.slice(i + 1)), u = new Uint8Array(bin.length);
+      for (var k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+      return (blobCache[d] = URL.createObjectURL(new Blob([u], { type: mime })));
+    } catch (e) { return d; }
+  }
   function build(eid, qq) {
     var e = meta.examById[eid], g = meta.groups[qq.g];
-    return { g: qq.g, eid: eid, n: qq.n, a: qq.a, s: qq.s, c: qq.c, cat: (expl[qq.g] && expl[qq.g].cat) || g.cat,
+    return { g: qq.g, eid: eid, n: qq.n, a: qq.a, s: blobUrl(qq.s), c: qq.c.map(blobUrl), cat: (expl[qq.g] && expl[qq.g].cat) || g.cat,
              label: e.label, source: e.source, occ: g.occ };
   }
 
@@ -677,8 +688,9 @@ h1, h2, h3, p { margin: 0; }
   }
 
   /* ---------- question rendering ---------- */
+  var curFit = 1, fitMemo = {};
   function sized(img) {
-    img.addEventListener('load', function () { img.style.width = Math.round(img.naturalWidth * IMG_SCALE) + 'px'; });
+    img.addEventListener('load', function () { img.style.width = Math.round(img.naturalWidth * IMG_SCALE * curFit) + 'px'; });
   }
   function citeText(q) {
     var s = '出典：' + q.source + '（問' + q.n + '）　問題・図は原文のまま';
@@ -740,6 +752,7 @@ h1, h2, h3, p { margin: 0; }
     $('#qCat').textContent = isExam ? meta.examById[s.eid].label + ' ・ 問' + q.n : q.cat;
     $('#finishBtn').hidden = !isExam; $('#topSpacer').hidden = isExam;
     var answered = s.picks[s.i] != null;
+    curFit = fitMemo[q.eid + '-' + q.n] || 1;
     renderQuestion($('#qHost'), q, {
       selected: s.picks[s.i],
       reveal: !isExam && answered,
@@ -766,6 +779,8 @@ h1, h2, h3, p { margin: 0; }
       fb.appendChild(nb);
     }
     fitQuestion();
+    var nx = s.qs[s.i + 1];
+    if (nx) { [nx.s].concat(nx.c).forEach(function (u) { var im = new Image(); im.src = u; }); }
   }
   /* 問題＋選択肢が、ちょうど1画面に収まるように画像の大きさを調整する（縮小は6割まで） */
   var fitToken = 0;
@@ -774,22 +789,29 @@ h1, h2, h3, p { margin: 0; }
     var imgs = Array.prototype.slice.call(document.querySelectorAll('#qHost .q img'));
     var pend = imgs.filter(function (im) { return !(im.complete && im.naturalWidth); });
     function run() {
-      if (token !== fitToken) return;
-      var f = 1, tries = 0;
+      if (token !== fitToken || !session) return;
+      var qq = session.qs[session.i], key = qq.eid + '-' + qq.n, f = fitMemo[key] || 1;
+      var bar = document.querySelector('#quizView .bar-top'), foot = $('#footBar'), art = document.querySelector('#qHost .q'), ch = art && art.querySelector('.choices');
+      if (!art || !ch) return;
       function apply() {
         imgs.forEach(function (im) { if (im.naturalWidth) im.style.width = Math.round(im.naturalWidth * IMG_SCALE * f) + 'px'; });
       }
-      apply();
-      var bar = document.querySelector('#quizView .bar-top'), foot = $('#footBar'), art = document.querySelector('#qHost .q'), ch = art && art.querySelector('.choices');
-      if (!art || !ch) return;
-      for (tries = 0; tries < 3; tries++) {
-        var avail = window.innerHeight - bar.getBoundingClientRect().height - foot.getBoundingClientRect().height - 24;
-        var cur = ch.getBoundingClientRect().bottom - art.getBoundingClientRect().top;
-        if (cur <= avail || f <= 0.6) break;
-        f = Math.max(0.6, f * avail / cur * 0.98);
+      if (!fitMemo[key]) {
         apply();
+        for (var tries = 0; tries < 3; tries++) {
+          var avail = window.innerHeight - bar.getBoundingClientRect().height - foot.getBoundingClientRect().height - 24;
+          var cur = ch.getBoundingClientRect().bottom - art.getBoundingClientRect().top;
+          if (cur <= avail || f <= 0.6) break;
+          f = Math.max(0.6, f * avail / cur * 0.98);
+          apply();
+        }
+        fitMemo[key] = f;
       }
-      if (fitScroll) { fitScroll = false; var top = art.getBoundingClientRect().top + window.pageYOffset - bar.getBoundingClientRect().height - 4; window.scrollTo(0, Math.max(0, top)); }
+      if (fitScroll) {
+        fitScroll = false;
+        var top = art.getBoundingClientRect().top + window.pageYOffset - bar.getBoundingClientRect().height - 4;
+        window.scrollTo(0, Math.max(0, top));
+      }
     }
     if (!pend.length) run();
     else {
