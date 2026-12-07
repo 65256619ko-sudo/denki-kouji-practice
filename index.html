@@ -1,3 +1,15 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+html{color-scheme:light}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
 <title>電工2種 毎日ドリル</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
@@ -219,7 +231,26 @@ h1, h2, h3, p { margin: 0; }
 .exrow .m b { color: var(--ink); }
 .also { font-size: 12px; color: var(--muted); }
 .msg-load { font-size: 13px; color: var(--muted); }
+
+.lvcard { display: grid; gap: 8px; }
+.lvrow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.lvrow .lv { font-weight: 700; font-size: 18px; }
+.lvrow .lv b { font-size: 26px; }
+.lvrow .xp { color: var(--muted); font-size: 13px; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-top: 4px; }
+.bdg { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.4; min-width: 0; }
+.bdg b { display: block; font-size: 13px; }
+.bdg.off { opacity: .45; }
+.bdg.on { border-color: var(--accent); }
+.pts { margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 10px; padding: 8px 12px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pts small { font-weight: 500; }
+.toast { position: fixed; left: 50%; transform: translate(-50%, 20px); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); background: var(--text); color: var(--bg); border-radius: 12px; padding: 10px 16px; font-weight: 700; font-size: 14px; max-width: min(92vw, 420px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 80; text-align: center; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.nopts .lvcard, .nopts .pts { display: none; }
 </style>
+</head>
+<body>
+
 
 <div class="wrap" id="app">
   <!-- HOME -->
@@ -234,6 +265,14 @@ h1, h2, h3, p { margin: 0; }
       <div class="msg" id="streakMsg">今日から始めましょう。</div>
       <div class="bar" role="progressbar" aria-label="今日の進み具合" aria-valuemin="0" aria-valuemax="100" id="todayBar"><i id="todayFill"></i></div>
       <div class="bar-note"><span>今日 <b class="num" id="todayN">0</b> / <span class="num" id="goalN">5</span> 問</span><span id="restNote"></span></div>
+    </div>
+
+    <div class="card lvcard" id="lvCard">
+      <div class="lvrow"><span class="lv">Lv.<b class="num" id="lvNum">1</b> <span id="lvTitle">見習い</span></span><span class="xp"><b class="num" id="xpNow">0</b> pt ・ 今日 +<span class="num" id="xpToday">0</span></span></div>
+      <div class="bar" role="progressbar" aria-label="次のレベルまで" aria-valuemin="0" aria-valuemax="100" id="lvBar"><i id="lvFill"></i></div>
+      <div class="bar-note"><span id="lvNext"></span><button class="linkbtn" id="bdgToggle" aria-expanded="false">バッジ <span id="bdgCount">0</span>/<span id="bdgTotal">0</span></button></div>
+      <div class="badges" id="badges" hidden></div>
+      <p class="rule">正解で10点。早く答えるほどボーナス（遅くても減点はありません）。連続正解、間違えた問題を克服、1日の目標の達成でも加点されます。すでに身についた問題は、点が少なくなります。</p>
     </div>
 
     <div class="card">
@@ -260,6 +299,10 @@ h1, h2, h3, p { margin: 0; }
       <div class="field">
         <span class="label">1日の目標</span>
         <div class="row" id="goalChips"></div>
+      </div>
+      <div class="field">
+        <span class="label">ポイントとバッジ</span>
+        <div class="row" id="ptsChips"></div>
       </div>
       <div class="field">
         <label class="label" for="examDate">試験日（任意）</label>
@@ -321,6 +364,7 @@ h1, h2, h3, p { margin: 0; }
   <div class="body" id="reviewBody" style="padding:12px;background:var(--bg);border:0"></div>
 </div>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="modal" id="modal" hidden><div class="box" id="modalBox"></div></div>
 
 <script>
@@ -342,6 +386,9 @@ h1, h2, h3, p { margin: 0; }
     try { s = raw ? JSON.parse(raw) : null; } catch (e) { s = null; }
     if (!s || s.v !== 1) s = { v: 1, days: {}, cards: {}, goal: 5, exam: '', scores: {} };
     if (!s.scores) s.scores = {};
+    if (typeof s.xp !== 'number') s.xp = 0;
+    if (!s.badges) s.badges = {};
+    if (typeof s.cb !== 'number') s.cb = 0;
     return s;
   }
   var state = load();
@@ -393,6 +440,85 @@ h1, h2, h3, p { margin: 0; }
     d.n++; if (correct) d.c++;
     state.days[k] = d;
     state.cards[q.g] = review(state.cards[q.g], correct, t);
+  }
+
+  /* ---------- points, levels, badges ---------- */
+  var TITLES = [[1, '見習い'], [3, '電工助手'], [5, '配線士'], [8, '現場リーダー'], [12, '主任'], [16, '電気工事士']];
+  function lvOf(xp) { return Math.floor(Math.sqrt(Math.max(xp, 0) / 40)) + 1; }
+  function lvStart(l) { return 40 * (l - 1) * (l - 1); }
+  function titleOf(l) { var t = TITLES[0][1]; TITLES.forEach(function (x) { if (l >= x[0]) t = x[1]; }); return t; }
+  function totalAnswered() { var n = 0; Object.keys(state.days).forEach(function (k) { n += state.days[k].n; }); return n; }
+  var BADGES = [
+    { id: 'first', n: 'はじめの1問', d: '1問解く', f: function () { return totalAnswered() >= 1; } },
+    { id: 'q50', n: '50問', d: '合計50問', f: function () { return totalAnswered() >= 50; } },
+    { id: 'q100', n: '100問', d: '合計100問', f: function () { return totalAnswered() >= 100; } },
+    { id: 'q300', n: '300問', d: '合計300問', f: function () { return totalAnswered() >= 300; } },
+    { id: 'q500', n: '500問', d: '合計500問', f: function () { return totalAnswered() >= 500; } },
+    { id: 's3', n: '3日連続', d: '3日連続で目標達成', f: function (c) { return c.streak >= 3; } },
+    { id: 's7', n: '7日連続', d: '7日連続で目標達成', f: function (c) { return c.streak >= 7; } },
+    { id: 's14', n: '14日連続', d: '14日連続で目標達成', f: function (c) { return c.streak >= 14; } },
+    { id: 's30', n: '30日連続', d: '30日連続で目標達成', f: function (c) { return c.streak >= 30; } },
+    { id: 'combo5', n: '5連続正解', d: '連続で5問正解', f: function (c) { return c.combo >= 5; } },
+    { id: 'combo10', n: '10連続正解', d: '連続で10問正解', f: function (c) { return c.combo >= 10; } },
+    { id: 'perfect', n: '全問正解', d: '5問以上のセットで全問正解', f: function (c) { return !!c.perfect; } },
+    { id: 'cb10', n: '克服10問', d: '間違えた問題を10問克服', f: function () { return state.cb >= 10; } },
+    { id: 'pass', n: '合格ライン', d: '本番形式で30問以上正解', f: function (c) { return !!c.pass; } },
+    { id: 'allcat', n: '全分野', d: '7分野すべてで正解', f: function () {
+      if (!meta) return false; var got = {};
+      Object.keys(state.cards).forEach(function (g) { if (state.cards[g].ok > 0 && meta.groups[g]) got[catOf(g)] = 1; });
+      return CATS.every(function (c) { return got[c]; });
+    } }
+  ];
+  function toast(msg) {
+    var t = $('#toast'); if (!t) return;
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast.h); toast.h = setTimeout(function () { t.classList.remove('show'); }, 2800);
+  }
+  var toastQ = [], toastBusy = false;
+  function toastLater(msg) {
+    if (state.hidePts) return;
+    toastQ.push(msg);
+    if (toastBusy) return;
+    toastBusy = true;
+    (function next() { var m = toastQ.shift(); if (!m) { toastBusy = false; return; } toast(m); setTimeout(next, 3000); })();
+  }
+  function checkBadges(ctx) {
+    var got = [];
+    var c = ctx || {};
+    c.streak = calcStreak(state.days, state.goal, todayDn()).count;
+    BADGES.forEach(function (b) {
+      if (!state.badges[b.id] && b.f(c)) { state.badges[b.id] = keyOfDn(todayDn()); got.push(b.n); }
+    });
+    return got;
+  }
+  function addXp(n) {
+    var before = lvOf(state.xp);
+    state.xp += n;
+    var k = keyOfDn(todayDn()), d = state.days[k] || (state.days[k] = { n: 0, c: 0 });
+    d.xp = (d.xp || 0) + n;
+    var after = lvOf(state.xp);
+    if (after > before) toastLater('レベルアップ。Lv.' + after + '「' + titleOf(after) + '」');
+  }
+  /* 1問ごとの点数。早さは、正解したときだけ加点し、遅くても減点しない */
+  function awardAnswer(q, correct, ms, before, combo) {
+    var parts = [], pts = 0;
+    if (!correct) { parts.push(['挑戦', 2]); }
+    else {
+      var mastered = before && before.box >= 3;
+      parts.push([mastered ? '正解（定着済み）' : '正解', mastered ? 4 : 10]);
+      if (!mastered && ms >= 2500) {
+        var k = q.n >= 31 ? 2 : 1, sec = ms / 1000;
+        var sp = sec <= 30 * k ? 5 : sec <= 60 * k ? 3 : sec <= 90 * k ? 1 : 0;
+        if (sp) parts.push(['速答', sp]);
+      }
+      if (combo >= 2) parts.push(['連続正解', Math.min(combo - 1, 5)]);
+      if (before && before.last === 0) { parts.push(['克服', 10]); state.cb++; }
+    }
+    parts.forEach(function (p) { pts += p[1]; });
+    addXp(pts);
+    var k2 = keyOfDn(todayDn()), td = state.days[k2];
+    if (td && td.n >= state.goal && !td.gb) { td.gb = 1; addXp(20); parts.push(['今日の目標達成', 20]); pts += 20; toastLater('今日の目標を達成。+20pt'); }
+    return { pts: pts, parts: parts };
   }
 
   function shuffle(a) {
@@ -569,6 +695,28 @@ h1, h2, h3, p { margin: 0; }
     var restUsed = st.rests.some(function (r) { return t - r <= 6; });
     $('#restNote').textContent = st.count > 0 ? ('お休み枠：' + (restUsed ? '直近7日で使用済み' : '未使用')) : '';
     renderCal(st);
+    var lv = lvOf(state.xp), a0 = lvStart(lv), a1 = lvStart(lv + 1);
+    $('#lvNum').textContent = lv; $('#lvTitle').textContent = titleOf(lv);
+    $('#xpNow').textContent = state.xp; $('#xpToday').textContent = td.xp || 0;
+    var lp = Math.round((state.xp - a0) / (a1 - a0) * 100);
+    $('#lvFill').style.width = lp + '%'; $('#lvBar').setAttribute('aria-valuenow', lp);
+    $('#lvNext').textContent = '次のレベルまで あと' + (a1 - state.xp) + ' pt';
+    $('#bdgCount').textContent = Object.keys(state.badges).length; $('#bdgTotal').textContent = BADGES.length;
+    var bh = $('#badges'); bh.innerHTML = '';
+    BADGES.forEach(function (b) {
+      var e = document.createElement('div'), on = !!state.badges[b.id];
+      e.className = 'bdg ' + (on ? 'on' : 'off');
+      var h = document.createElement('b'); h.textContent = b.n; e.appendChild(h);
+      e.appendChild(document.createTextNode(on ? state.badges[b.id] : b.d));
+      bh.appendChild(e);
+    });
+    var pc = $('#ptsChips'); pc.innerHTML = '';
+    [['表示する', false], ['表示しない', true]].forEach(function (x) {
+      var b = document.createElement('button');
+      b.className = 'chip'; b.textContent = x[0]; b.setAttribute('aria-pressed', String(!!state.hidePts === x[1]));
+      b.onclick = function () { state.hidePts = x[1]; save(); applyPtsMode(); renderHome(); };
+      pc.appendChild(b);
+    });
     var chips = $('#goalChips');
     chips.innerHTML = '';
     [3, 5, 10, 20].forEach(function (g) {
@@ -616,6 +764,9 @@ h1, h2, h3, p { margin: 0; }
     var cur = new Date();
     $('#calNext').disabled = (y > cur.getFullYear()) || (y === cur.getFullYear() && m >= cur.getMonth());
   }
+  function applyPtsMode() { document.body.classList.toggle('nopts', !!state.hidePts); }
+  applyPtsMode();
+  $('#bdgToggle').onclick = function () { var b = $('#badges'); b.hidden = !b.hidden; this.setAttribute('aria-expanded', String(!b.hidden)); };
   $('#calPrev').onclick = function () { calMonth.m--; if (calMonth.m < 0) { calMonth.m = 11; calMonth.y--; } renderHome(); };
   $('#calNext').onclick = function () { calMonth.m++; if (calMonth.m > 11) { calMonth.m = 0; calMonth.y++; } renderHome(); };
   $('#examDate').onchange = function (e) { state.exam = e.target.value || ''; save(); renderHome(); };
@@ -732,6 +883,12 @@ h1, h2, h3, p { margin: 0; }
       v.firstChild.textContent = ok ? '正解です' : '不正解です';
       v.lastChild.textContent = '正解：' + KANA[q.a];
       art.appendChild(v);
+      if (o.pts) {
+        var pl = document.createElement('div'); pl.className = 'pts';
+        var a1 = document.createElement('span'); a1.textContent = '+' + o.pts.pts + ' pt';
+        var a2 = document.createElement('small'); a2.textContent = o.pts.parts.map(function (p) { return p[0] + ' +' + p[1]; }).join('　');
+        pl.appendChild(a1); pl.appendChild(a2); art.appendChild(pl);
+      }
     }
     if (o.reveal) {
       var ex = expl[q.g];
@@ -752,13 +909,26 @@ h1, h2, h3, p { margin: 0; }
     $('#qCat').textContent = isExam ? meta.examById[s.eid].label + ' ・ 問' + q.n : q.cat;
     $('#finishBtn').hidden = !isExam; $('#topSpacer').hidden = isExam;
     var answered = s.picks[s.i] != null;
+    s.t0 = s.t0 || {};
+    if (!answered && !s.t0[s.i]) s.t0[s.i] = Date.now();
     curFit = fitMemo[q.eid + '-' + q.n] || 1;
     renderQuestion($('#qHost'), q, {
       selected: s.picks[s.i],
+      pts: s.aw && s.aw[s.i],
       reveal: !isExam && answered,
       onPick: function (i) {
         s.picks[s.i] = i;
-        if (!isExam) { record(q, i === q.a); save(); }
+        if (!isExam) {
+          var ok = i === q.a, bf = state.cards[q.g] ? JSON.parse(JSON.stringify(state.cards[q.g])) : null;
+          var lost = s.lost && s.lost[s.i], ms = lost ? 0 : Date.now() - ((s.t0 && s.t0[s.i]) || Date.now());
+          record(q, ok);
+          s.combo = ok ? (s.combo || 0) + 1 : 0; s.bestCombo = Math.max(s.bestCombo || 0, s.combo);
+          var aw = awardAnswer(q, ok, ms, bf, s.combo);
+          (s.aw = s.aw || {})[s.i] = aw; s.xpGain = (s.xpGain || 0) + aw.pts;
+          var nb2 = checkBadges({ combo: s.bestCombo });
+          nb2.forEach(function (n) { (s.newBadges = s.newBadges || []).push(n); toastLater('バッジ獲得：' + n); });
+          save();
+        }
         renderQuiz();
         if (!isExam) { var v = document.querySelector('.verdict'); if (v) v.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
       }
@@ -820,6 +990,7 @@ h1, h2, h3, p { margin: 0; }
     }
   }
   var fitScroll = true;
+  document.addEventListener('visibilitychange', function () { if (document.hidden && session && !session.done) (session.lost = session.lost || {})[session.i] = true; });
   $('#quitBtn').onclick = function () {
     if (session && session.mode === 'exam') {
       openModal('<h3>本番形式をやめますか？</h3><p class="small">ここまでの解答は採点されず、記録にも入りません。</p><div class="acts"><button class="btn line" id="mBack"><span class="t">続ける</span></button><button class="btn primary" id="mOk"><span class="t">やめる</span></button></div>');
@@ -849,6 +1020,11 @@ h1, h2, h3, p { margin: 0; }
       var prev = state.scores[s.eid];
       state.scores[s.eid] = { best: Math.max(correct, prev ? prev.best : 0), last: correct, date: keyOfDn(todayDn()) };
     }
+    var ctx = { combo: s.bestCombo || 0 };
+    if (s.mode === 'exam') {
+      var ep = correct * 3; if (ep) { addXp(ep); } s.xpGain = ep; ctx.pass = correct >= 30;
+    } else { ctx.perfect = s.qs.length >= 5 && correct === s.qs.length; }
+    checkBadges(ctx).forEach(function (n) { (s.newBadges = s.newBadges || []).push(n); toastLater('バッジ獲得：' + n); });
     save();
     s.done = true;
     renderResult(correct, wrong);
@@ -866,6 +1042,14 @@ h1, h2, h3, p { margin: 0; }
       html += '<p style="margin-top:8px"><span class="pill ' + (pass ? 'ok' : 'ng') + '">' + (pass ? '合格ライン到達' : '合格ラインまであと' + (30 - correct) + '問') + '</span> <span class="small">' + pts + '点（60点以上で合格）</span></p>';
     }
     html += '</div>';
+    if (!state.hidePts) {
+      var lvn = lvOf(state.xp);
+      html += '<div class="card"><p class="label">ポイント</p><p style="margin-top:4px"><span class="num" style="font-size:32px;font-weight:700">+' + (s.xpGain || 0) + '</span> pt　<span class="small">Lv.' + lvn + '「' + titleOf(lvn) + '」 合計 ' + state.xp + ' pt</span></p>';
+      if (s.mode === 'exam') html += '<p class="small" style="margin-top:4px">本番形式は、正解1問につき3点です（早さは関係しません）。</p>';
+      if ((s.bestCombo || 0) >= 2) html += '<p class="small" style="margin-top:4px">最高の連続正解：' + s.bestCombo + '問</p>';
+      if (s.newBadges && s.newBadges.length) html += '<p style="margin-top:6px;font-weight:700">新しいバッジ：' + s.newBadges.join('、') + '</p>';
+      html += '</div>';
+    }
     html += '<div class="card"><p class="label">連続学習</p><p style="margin-top:4px"><span class="num" style="font-size:40px;font-weight:700">' + st.count + '</span> 日連続　<span class="small">今日 ' + td.n + ' / ' + state.goal + '問</span></p>';
     html += '<p class="small" style="margin-top:4px">' + (st.todayDone ? '今日の目標を達成しました。' : '今日の目標まで、あと' + Math.max(state.goal - td.n, 0) + '問です。') + '</p></div>';
     if (wrong.length) {
@@ -927,9 +1111,9 @@ h1, h2, h3, p { margin: 0; }
   function closeModal() { $('#modal').hidden = true; }
 
   $('#resetBtn').onclick = function () {
-    openModal('<h3>学習の記録を消しますか？</h3><p class="small">連続日数、カレンダー、復習の記録がすべて消えます。元に戻せません。</p><div class="acts"><button class="btn line" id="mBack"><span class="t">やめておく</span></button><button class="btn primary" id="mOk"><span class="t">消す</span></button></div>');
+    openModal('<h3>学習の記録を消しますか？</h3><p class="small">連続日数、カレンダー、復習の記録、ポイントとバッジがすべて消えます。元に戻せません。</p><div class="acts"><button class="btn line" id="mBack"><span class="t">やめておく</span></button><button class="btn primary" id="mOk"><span class="t">消す</span></button></div>');
     $('#mBack').onclick = closeModal;
-    $('#mOk').onclick = function () { state = { v: 1, days: {}, cards: {}, goal: 5, exam: '', scores: {} }; save(); calMonth = null; closeModal(); renderHome(); };
+    $('#mOk').onclick = function () { state = { v: 1, days: {}, cards: {}, goal: 5, exam: '', scores: {}, xp: 0, badges: {}, cb: 0 }; save(); applyPtsMode(); calMonth = null; closeModal(); renderHome(); };
   };
 
   /* ---------- boot ---------- */
@@ -937,3 +1121,6 @@ h1, h2, h3, p { margin: 0; }
   ensureMeta().then(renderHome).catch(function () { /* buttons retry on tap */ });
 })();
 </script>
+
+</body>
+</html>
