@@ -622,7 +622,7 @@ h1, h2, h3, p { margin: 0; }
     return Promise.all(picks.map(ensureQ)).then(function (rows) {
       var qs = picks.map(function (p, i) { return build(p.eid, rows[i]); });
       session = { mode: 'practice', qs: qs, pool: gids, i: 0, picks: {}, done: false };
-      setBusy(false); show('quizView'); renderQuiz();
+      setBusy(false); show('quizView'); fitScroll = true; renderQuiz();
     }).catch(function () { setBusy(false); fail(); });
   }
   function startExam(eid) {
@@ -632,7 +632,7 @@ h1, h2, h3, p { margin: 0; }
       host.removeAttribute('aria-busy');
       var qs = ex.q.slice().sort(function (a, b) { return a.n - b.n; }).map(function (q) { return build(eid, q); });
       session = { mode: 'exam', eid: eid, qs: qs, pool: null, i: 0, picks: {}, done: false };
-      show('quizView'); renderQuiz();
+      show('quizView'); fitScroll = true; renderQuiz();
     }).catch(function () { host.removeAttribute('aria-busy'); fail(); });
   }
   function allGids() { return Object.keys(meta.groups); }
@@ -754,18 +754,50 @@ h1, h2, h3, p { margin: 0; }
     var last = s.i === s.qs.length - 1;
     if (isExam) {
       var prev = document.createElement('button'); prev.className = 'btn line'; prev.innerHTML = '<span class="t">‹ 前へ</span>'; prev.disabled = s.i === 0;
-      prev.onclick = function () { s.i--; renderQuiz(); window.scrollTo(0, 0); };
+      prev.onclick = function () { s.i--; fitScroll = true; renderQuiz(); window.scrollTo(0, 0); };
       var next = document.createElement('button'); next.className = 'btn primary';
       next.innerHTML = '<span class="t"></span>'; next.firstChild.textContent = last ? '採点へ' : '次へ ›';
-      next.onclick = function () { if (last) confirmFinish(); else { s.i++; renderQuiz(); window.scrollTo(0, 0); } };
+      next.onclick = function () { if (last) confirmFinish(); else { s.i++; fitScroll = true; renderQuiz(); window.scrollTo(0, 0); } };
       fb.appendChild(prev); fb.appendChild(next);
     } else {
       var nb = document.createElement('button'); nb.className = 'btn primary'; nb.disabled = !answered;
       nb.innerHTML = '<span class="t"></span>'; nb.firstChild.textContent = last ? '結果を見る' : '次の問題へ ›';
-      nb.onclick = function () { if (last) finishSession(); else { s.i++; renderQuiz(); window.scrollTo(0, 0); } };
+      nb.onclick = function () { if (last) finishSession(); else { s.i++; fitScroll = true; renderQuiz(); window.scrollTo(0, 0); } };
       fb.appendChild(nb);
     }
+    fitQuestion();
   }
+  /* 問題＋選択肢が、ちょうど1画面に収まるように画像の大きさを調整する（縮小は6割まで） */
+  var fitToken = 0;
+  function fitQuestion() {
+    var token = ++fitToken;
+    var imgs = Array.prototype.slice.call(document.querySelectorAll('#qHost .q img'));
+    var pend = imgs.filter(function (im) { return !(im.complete && im.naturalWidth); });
+    function run() {
+      if (token !== fitToken) return;
+      var f = 1, tries = 0;
+      function apply() {
+        imgs.forEach(function (im) { if (im.naturalWidth) im.style.width = Math.round(im.naturalWidth * IMG_SCALE * f) + 'px'; });
+      }
+      apply();
+      var bar = document.querySelector('#quizView .bar-top'), foot = $('#footBar'), art = document.querySelector('#qHost .q'), ch = art && art.querySelector('.choices');
+      if (!art || !ch) return;
+      for (tries = 0; tries < 3; tries++) {
+        var avail = window.innerHeight - bar.getBoundingClientRect().height - foot.getBoundingClientRect().height - 24;
+        var cur = ch.getBoundingClientRect().bottom - art.getBoundingClientRect().top;
+        if (cur <= avail || f <= 0.6) break;
+        f = Math.max(0.6, f * avail / cur * 0.98);
+        apply();
+      }
+      if (fitScroll) { fitScroll = false; var top = art.getBoundingClientRect().top + window.pageYOffset - bar.getBoundingClientRect().height - 4; window.scrollTo(0, Math.max(0, top)); }
+    }
+    if (!pend.length) run();
+    else {
+      var n = pend.length;
+      pend.forEach(function (im) { var d = function () { if (--n === 0) run(); }; im.addEventListener('load', d, { once: true }); im.addEventListener('error', d, { once: true }); });
+    }
+  }
+  var fitScroll = true;
   $('#quitBtn').onclick = function () {
     if (session && session.mode === 'exam') {
       openModal('<h3>本番形式をやめますか？</h3><p class="small">ここまでの解答は採点されず、記録にも入りません。</p><div class="acts"><button class="btn line" id="mBack"><span class="t">続ける</span></button><button class="btn primary" id="mOk"><span class="t">やめる</span></button></div>');
