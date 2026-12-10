@@ -223,6 +223,7 @@ h1, h2, h3, p { margin: 0; }
 .expl h3 { font-size: 13px; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
 .expl p { white-space: pre-line; font-size: 15px; line-height: 1.75; }
 .expl.none p { color: var(--muted); font-size: 13px; }
+.expl p.flagnote { color: var(--muted); font-size: 12px; line-height: 1.6; border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 4px; }
 .exlist { display: flex; flex-direction: column; gap: 8px; }
 .exrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-height: 60px; text-align: left; width: 100%; }
 .exrow .n { font-weight: 700; }
@@ -902,6 +903,11 @@ h1, h2, h3, p { margin: 0; }
       var eb = document.createElement('div'); eb.className = 'expl' + (ex && ex.e ? '' : ' none');
       eb.innerHTML = '<h3>解説</h3><p></p>';
       eb.querySelector('p').textContent = ex && ex.e ? ex.e : 'この問題の解説は準備中です。';
+      if (ex && ex.flag) {
+        var fl = document.createElement('p'); fl.className = 'flagnote';
+        fl.textContent = '※ 確認中の解説です。図や写真の読み取りを、まだ確かめきれていません。（' + ex.flag + '）正解は公式のものです。';
+        eb.appendChild(fl);
+      }
       art.appendChild(eb);
     }
     var cite = citeText(q);
