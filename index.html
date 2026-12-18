@@ -12,6 +12,9 @@ img{max-width:100%}
 </style>
 <title>電工2種 毎日ドリル</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#17324D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <style>
 /* Layout: one narrow column like a phone app. Streak and calendar first, then the ways to practice. */
@@ -223,6 +226,11 @@ h1, h2, h3, p { margin: 0; }
 .expl h3 { font-size: 13px; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
 .expl p { white-space: pre-line; font-size: 15px; line-height: 1.75; }
 .expl.none p { color: var(--muted); font-size: 13px; }
+.expl p.report { font-size: 12px; margin-top: 6px; }
+.expl p.report a { color: var(--muted); }
+.modal textarea { width: 100%; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--bg); color: var(--ink); resize: vertical; }
+.modal input[type=file] { font-size: 13px; max-width: 100%; }
+.modal .msg { font-size: 13px; min-height: 1.2em; }
 .expl p.flagnote { color: var(--muted); font-size: 12px; line-height: 1.6; border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 4px; }
 .exlist { display: flex; flex-direction: column; gap: 8px; }
 .exrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-height: 60px; text-align: left; width: 100%; }
@@ -312,12 +320,23 @@ h1, h2, h3, p { margin: 0; }
         <input type="date" id="examDate">
         <span class="small" id="examNote"></span>
       </div>
+      <div class="field">
+        <span class="label">記録のバックアップ</span>
+        <div class="row"><button class="chip" id="expBtn">書き出す</button><button class="chip" id="impBtn">読み込む</button></div>
+        <span class="small">機種を変えるときや、ブラウザのデータを消す前に。</span>
+      </div>
+      <div class="field" id="offField" hidden>
+        <span class="label">オフラインで使う</span>
+        <div class="row"><button class="chip" id="offBtn">全問題を保存する</button><button class="chip" id="installBtn" hidden>ホーム画面に追加</button></div>
+        <span class="small" id="offNote">電波がなくても解けるように、全問題（約30MB）をこの端末に保存します。Wi-Fiでの実行をおすすめします。iPhoneでホーム画面に追加するときは、共有ボタンから「ホーム画面に追加」を選びます。</span>
+      </div>
     </div>
 
     <footer class="foot">
       <p>収録：令和4年度下期〜令和8年度上期の学科試験 11回分（550問）。同じ問題が複数の回に出ている場合は、1問として復習の記録をまとめます。</p>
       <p>問題と解答は電気技術者試験センターが公表した過去問題です。教育目的で、出典を明記して使用しています。問題文と図は原文のままで、1問ずつに分けて表示しています。</p>
       <p>学習の記録は、このブラウザの中だけに保存されます。</p>
+      <a class="linkbtn" id="issueLink" href="#" target="_blank" rel="noopener" hidden>不具合・解説の誤りを連絡する（GitHubのアカウントが必要です）</a>
       <button class="linkbtn" id="resetBtn">学習の記録を消す</button>
     </footer>
   </section>
@@ -374,6 +393,7 @@ h1, h2, h3, p { margin: 0; }
 (function () {
   'use strict';
   var KEY = 'denko2-drill-v1';
+  var REPO = 'https://github.com/65256619ko-sudo/denki-kouji-practice';  // '' hides the report links
   var INTERVALS = [0, 1, 3, 7, 14];
   var CATS = ['基礎理論', '配線設計', '器具・材料・工具', '施工方法', '検査・測定', '法令', '配線図'];
   var KANA = ['イ', 'ロ', 'ハ', 'ニ'];
@@ -908,6 +928,12 @@ h1, h2, h3, p { margin: 0; }
         fl.textContent = '※ 確認中の解説です。図や写真の読み取りを、まだ確かめきれていません。（' + ex.flag + '）正解は公式のものです。';
         eb.appendChild(fl);
       }
+      if (REPO) {
+        var rp = document.createElement('p'); rp.className = 'report';
+        var ra = document.createElement('a'); ra.target = '_blank'; ra.rel = 'noopener'; ra.textContent = 'この解説・問題の誤りを連絡する';
+        ra.href = REPO + '/issues/new?title=' + encodeURIComponent('解説の誤り: ' + q.g) + '&body=' + encodeURIComponent('問題ID: ' + q.g + '\n' + citeText(q).main + '\n\nどこが違うか:\n');
+        rp.appendChild(ra); eb.appendChild(rp);
+      }
       art.appendChild(eb);
     }
     var cite = citeText(q);
@@ -1127,6 +1153,120 @@ h1, h2, h3, p { margin: 0; }
     openModal('<h3>学習の記録を消しますか？</h3><p class="small">連続日数、カレンダー、復習の記録、ポイントとバッジがすべて消えます。元に戻せません。</p><div class="acts"><button class="btn line" id="mBack"><span class="t">やめておく</span></button><button class="btn primary" id="mOk"><span class="t">消す</span></button></div>');
     $('#mBack').onclick = closeModal;
     $('#mOk').onclick = function () { state = { v: 1, days: {}, cards: {}, goal: 5, exam: '', scores: {}, xp: 0, badges: {}, cb: 0 }; save(); applyPtsMode(); calMonth = null; closeModal(); renderHome(); };
+  };
+
+  /* ---------- backup: export / import ---------- */
+  function clampN(x, lo, hi) { x = +x; if (!isFinite(x)) return lo; return Math.min(Math.max(x, lo), hi); }
+  var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  function sanitizeState(raw) {
+    var s = raw && raw.state ? raw.state : raw;
+    if (!s || typeof s !== 'object' || s.v !== 1 || !s.days || typeof s.days !== 'object' || !s.cards || typeof s.cards !== 'object') return null;
+    var out = { v: 1, days: {}, cards: {}, goal: 5, exam: '', scores: {}, xp: 0, badges: {}, cb: 0 };
+    Object.keys(s.days).forEach(function (k) {
+      var d = s.days[k]; if (!DATE_RE.test(k) || !d || typeof d !== 'object') return;
+      out.days[k] = { n: Math.round(clampN(d.n, 0, 1e5)), c: Math.round(clampN(d.c, 0, 1e5)), xp: Math.round(clampN(d.xp, 0, 1e6)), gb: d.gb ? 1 : 0 };
+    });
+    Object.keys(s.cards).forEach(function (k) {
+      var c = s.cards[k]; if (!/^g\d{3}$/.test(k) || !c || typeof c !== 'object') return;
+      out.cards[k] = { box: Math.round(clampN(c.box, 0, 4)), seen: Math.round(clampN(c.seen, 0, 1e5)), ok: Math.round(clampN(c.ok, 0, 1e5)), due: Math.round(clampN(c.due, 0, 1e6)), last: c.last ? 1 : 0 };
+    });
+    out.goal = Math.round(clampN(s.goal, 1, 200)) || 5;
+    out.exam = typeof s.exam === 'string' && DATE_RE.test(s.exam) ? s.exam : '';
+    if (s.scores && typeof s.scores === 'object') Object.keys(s.scores).forEach(function (k) {
+      var c = s.scores[k]; if (k.length > 40 || !c || typeof c !== 'object') return;
+      out.scores[k] = { best: Math.round(clampN(c.best, 0, 50)), last: Math.round(clampN(c.last, 0, 50)), date: typeof c.date === 'string' && DATE_RE.test(c.date) ? c.date : keyOfDn(todayDn()) };
+    });
+    out.xp = Math.round(clampN(s.xp, 0, 1e8)); out.cb = Math.round(clampN(s.cb, 0, 1e5));
+    if (s.hidePts) out.hidePts = true;
+    if (s.badges && typeof s.badges === 'object') BADGES.forEach(function (b) {
+      if (s.badges[b.id]) out.badges[b.id] = typeof s.badges[b.id] === 'string' && DATE_RE.test(s.badges[b.id]) ? s.badges[b.id] : keyOfDn(todayDn());
+    });
+    return out;
+  }
+  function plainModal(title, html) {
+    openModal('<h3>' + title + '</h3>' + html);
+  }
+  $('#expBtn').onclick = function () {
+    var txt = JSON.stringify({ app: KEY, saved: keyOfDn(todayDn()), state: state });
+    plainModal('記録を書き出す', '<p class="small">下の文字をコピーして、メモやメッセージに貼って残してください。新しい端末で「読み込む」に貼り付けると、記録が戻ります。</p><textarea id="bkText" readonly rows="5"></textarea><p class="msg" id="bkMsg" role="status"></p><div class="acts"><button class="btn line" id="bkSave"><span class="t">ファイルに保存</span></button><button class="btn primary" id="bkCopy"><span class="t">コピー</span></button></div><button class="linkbtn" id="mBack">閉じる</button>');
+    var ta = $('#bkText'); ta.value = txt;
+    $('#mBack').onclick = closeModal;
+    function say(m) { $('#bkMsg').textContent = m; }
+    $('#bkCopy').onclick = function () {
+      function fb() { ta.focus(); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } say(ok ? 'コピーしました。' : 'コピーできませんでした。文字を長押しして、選んでコピーしてください。'); }
+      try { navigator.clipboard.writeText(txt).then(function () { say('コピーしました。'); }, fb); } catch (e) { fb(); }
+    };
+    $('#bkSave').onclick = function () {
+      try {
+        var u = URL.createObjectURL(new Blob([txt], { type: 'application/json' })), a = document.createElement('a');
+        a.href = u; a.download = 'denko2-record-' + keyOfDn(todayDn()) + '.json'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(u); }, 1500); say('保存しました（ダウンロードの場所を確認してください）。');
+      } catch (e) { say('保存できませんでした。コピーを使ってください。'); }
+    };
+  };
+  $('#impBtn').onclick = function () {
+    plainModal('記録を読み込む', '<p class="small">書き出した文字を貼り付けるか、保存したファイルを選んでください。</p><textarea id="bkText" rows="5" placeholder="ここに貼り付け"></textarea><input type="file" id="bkFile" accept=".json,application/json,text/plain"><p class="msg" id="bkMsg" role="status"></p><div class="acts"><button class="btn line" id="mBack"><span class="t">やめる</span></button><button class="btn primary" id="bkGo"><span class="t">読み込む</span></button></div>');
+    $('#mBack').onclick = closeModal;
+    function say(m) { $('#bkMsg').textContent = m; }
+    $('#bkFile').onchange = function () {
+      var f = this.files && this.files[0]; if (!f) return;
+      if (f.size > 2e6) { say('ファイルが大きすぎます。'); return; }
+      var r = new FileReader(); r.onload = function () { $('#bkText').value = String(r.result || ''); say('ファイルを読みました。「読み込む」を押してください。'); };
+      r.onerror = function () { say('ファイルを読めませんでした。'); }; r.readAsText(f);
+    };
+    $('#bkGo').onclick = function () {
+      var t = $('#bkText').value.trim(), obj = null;
+      if (!t) { say('文字が入っていません。'); return; }
+      if (t.length > 2e6) { say('文字が長すぎます。'); return; }
+      try { obj = JSON.parse(t); } catch (e) { say('読み取れませんでした。コピーした文字が途中で切れていないか確認してください。'); return; }
+      var ns = sanitizeState(obj);
+      if (!ns) { say('このアプリの記録ではないようです。'); return; }
+      var nd = Object.keys(ns.days).length, nc = Object.keys(ns.cards).length;
+      plainModal('この記録で置き換えますか？', '<p class="small">読み込む記録：' + nd + '日ぶんの学習、' + nc + '問の復習記録、' + ns.xp + ' pt。<br>いまの記録は消えて、この内容に置き換わります。</p><div class="acts"><button class="btn line" id="mBack"><span class="t">やめる</span></button><button class="btn primary" id="mOk"><span class="t">置き換える</span></button></div>');
+      $('#mBack').onclick = closeModal;
+      $('#mOk').onclick = function () {
+        state = ns; save(); applyPtsMode(); calMonth = null; renderHome();
+        plainModal('読み込みました', '<p class="small">記録を入れ替えました。</p><div class="acts"><button class="btn primary" id="mBack"><span class="t">閉じる</span></button></div>');
+        $('#mBack').onclick = closeModal;
+      };
+    };
+  };
+
+  /* ---------- issue link ---------- */
+  if (REPO) { var il = $('#issueLink'); il.href = REPO + '/issues/new'; il.hidden = false; }
+
+  /* ---------- offline use / install ---------- */
+  var deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; $('#installBtn').hidden = false; });
+  $('#installBtn').onclick = function () { if (!deferredInstall) return; deferredInstall.prompt(); deferredInstall = null; $('#installBtn').hidden = true; };
+  if ('serviceWorker' in navigator && window.caches && location.protocol !== 'file:') {
+    try {
+      navigator.serviceWorker.register('sw.js').then(function () { $('#offField').hidden = false; }, function () { /* not available here */ });
+    } catch (e) { /* ignore */ }
+  }
+  $('#offBtn').onclick = function () {
+    var btn = $('#offBtn'), note = $('#offNote'); btn.disabled = true; note.textContent = '準備中…';
+    function stop(m) { btn.disabled = false; note.textContent = m; }
+    ensureMeta().then(function () {
+      var urls = {};
+      Object.keys(meta.groups).forEach(function (g) { meta.groups[g].occ.forEach(function (o) { urls['data/q/' + o[0] + '-' + o[1] + '.json'] = 1; }); });
+      meta.exams.forEach(function (e) { urls['data/exam-' + e.id + '.json'] = 1; urls['diag/' + e.id + '.webp'] = 1; });
+      var list = Object.keys(urls), done = 0, failed = 0, idx = 0;
+      return caches.open('denko2-data').then(function (cache) {
+        function finish() {
+          if (done < list.length) return;
+          stop(failed ? ('保存できなかったものが ' + failed + ' 件あります。電波のよい所で、もう一度押してください。') : 'すべて保存しました。電波がなくても使えます。');
+        }
+        function next() {
+          if (idx >= list.length) return;
+          var u = list[idx++];
+          cache.match(u).then(function (hit) { return hit || cache.add(u); })
+            .then(function () { done++; }, function () { failed++; done++; })
+            .then(function () { if (done % 10 === 0) note.textContent = '保存中… ' + done + ' / ' + list.length; finish(); next(); });
+        }
+        for (var i = 0; i < 4; i++) next();
+      });
+    }).catch(function () { stop('保存できませんでした。電波のよい所で、もう一度試してください。'); });
   };
 
   /* ---------- boot ---------- */
