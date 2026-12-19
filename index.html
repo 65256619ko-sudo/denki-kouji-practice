@@ -238,7 +238,21 @@ h1, h2, h3, p { margin: 0; }
 .nbody { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 4px 0 28px; max-width: 640px; width: 100%; margin: 0 auto; }
 .nbody h2 { font-size: 20px; margin: 4px 0 6px; }
 .nbody h3 { font-size: 15px; margin: 22px 0 6px; padding-left: 8px; border-left: 4px solid var(--accent); }
+.nbody { word-break: auto-phrase; line-break: strict; overflow-wrap: break-word; text-wrap: pretty; }
 .nbody p { line-height: 1.8; margin: 6px 0; }
+.nbody .f .fl { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 4px; }
+.nbody .f .fl:first-child { margin-top: 0; }
+.nbody .f .fx { display: block; }
+.nbody .f .fx span { display: inline-block; white-space: nowrap; margin-right: .3em; }
+.nbody .f .fx span.wr { white-space: normal; }
+@media (max-width: 560px) {
+  .nbody table.stack, .nbody table.stack tbody { display: block; background: none; }
+  .nbody table.stack tr { display: block; border: 1px solid var(--line); border-radius: 8px; margin: 0 0 8px; background: var(--surface); overflow: hidden; }
+  .nbody table.stack tr.hd0 { display: none; }
+  .nbody table.stack td { display: block; border: 0; padding: 4px 12px; }
+  .nbody table.stack td:first-child { background: var(--bg); font-weight: 700; padding: 6px 12px; }
+  .nbody table.stack td + td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 11.5px; }
+}
 .nbody p.lead { color: var(--muted); }
 .nbody .f { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; line-height: 1.7; font-weight: 500; overflow-x: auto; white-space: pre-wrap; }
 .nbody p.w { background: var(--ng-bg); border-left: 4px solid var(--ng); border-radius: 6px; padding: 8px 10px; font-size: 14px; }
@@ -1210,18 +1224,36 @@ h1, h2, h3, p { margin: 0; }
     }).catch(function () { /* notes are optional */ });
   }
   function mk(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+  // keep an operator together with the number after it, so a line never ends in "÷" or "－"
+  function glue(t) { return String(t).replace(/([＝＋－×÷≦≧→])[ \u3000]+/g, '$1\u00A0'); }
   function openNote(n) {
     var host = $('#noteBody'); host.innerHTML = '';
     host.appendChild(mk('h2', n.title));
-    if (n.lead) host.appendChild(mk('p', n.lead, 'lead'));
+    if (n.lead) host.appendChild(mk('p', glue(n.lead), 'lead'));
     n.blocks.forEach(function (b) {
       if (b.t === 'h') host.appendChild(mk('h3', b.x));
-      else if (b.t === 'p') host.appendChild(mk('p', b.x));
-      else if (b.t === 'f') { var f = mk('div', null, 'f'); b.x.forEach(function (l) { f.appendChild(mk('div', l)); }); host.appendChild(f); }
-      else if (b.t === 'w') { var w = mk('p', null, 'w'); w.appendChild(mk('b', '注意')); w.appendChild(document.createTextNode(b.x)); host.appendChild(w); }
+      else if (b.t === 'p') host.appendChild(mk('p', glue(b.x)));
+      else if (b.t === 'f') {
+        var f = mk('div', null, 'f');
+        b.x.forEach(function (l) {
+          var i = l.indexOf('：'), lab = i > 0 ? l.slice(0, i) : '', ex = i > 0 ? l.slice(i + 1) : l;
+          if (lab) f.appendChild(mk('span', lab, 'fl'));
+          var fx = mk('span', null, 'fx');
+          glue(ex).split(' ').forEach(function (tk) { if (tk) fx.appendChild(mk('span', tk, tk.length > 16 ? 'wr' : '')); });
+          f.appendChild(fx);
+        });
+        host.appendChild(f);
+      }
+      else if (b.t === 'w') { var w = mk('p', null, 'w'); w.appendChild(mk('b', '注意')); w.appendChild(document.createTextNode(glue(b.x))); host.appendChild(w); }
       else if (b.t === 'tbl') {
         var wrap = mk('div', null, 'tw'), t = document.createElement('table');
-        b.rows.forEach(function (r, i) { var tr = document.createElement('tr'); r.forEach(function (c) { tr.appendChild(mk(i ? 'td' : 'th', c)); }); t.appendChild(tr); });
+        var longCell = b.rows.some(function (r) { return r.some(function (c) { return c.length > 12; }); });
+        if (b.rows[0].length >= 3 || longCell) t.className = 'stack';
+        b.rows.forEach(function (r, i) {
+          var tr = document.createElement('tr'); if (!i) tr.className = 'hd0';
+          r.forEach(function (c, j) { var td = mk(i ? 'td' : 'th', c); if (i && j) td.setAttribute('data-label', b.rows[0][j]); tr.appendChild(td); });
+          t.appendChild(tr);
+        });
         wrap.appendChild(t); host.appendChild(wrap);
       }
     });
