@@ -226,6 +226,27 @@ h1, h2, h3, p { margin: 0; }
 .expl h3 { font-size: 13px; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
 .expl p { white-space: pre-line; font-size: 15px; line-height: 1.75; }
 .expl.none p { color: var(--muted); font-size: 13px; }
+.expl p.notelink { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+.expl p.notelink button { border: 1px solid var(--line); background: var(--bg); border-radius: 99px; padding: 6px 14px; min-height: 36px; font-weight: 500; color: var(--ink); }
+.nlist { display: flex; flex-direction: column; gap: 12px; }
+.ncard { display: flex; flex-direction: column; gap: 8px; }
+.ncard h2 { font-size: 17px; }
+.ncard .lead { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.ncard .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.ncard .acts .chip { flex: 1; min-width: 120px; }
+#notePage { z-index: 55; }
+.nbody { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 4px 0 28px; max-width: 640px; width: 100%; margin: 0 auto; }
+.nbody h2 { font-size: 20px; margin: 4px 0 6px; }
+.nbody h3 { font-size: 15px; margin: 22px 0 6px; padding-left: 8px; border-left: 4px solid var(--accent); }
+.nbody p { line-height: 1.8; margin: 6px 0; }
+.nbody p.lead { color: var(--muted); }
+.nbody .f { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; line-height: 1.7; font-weight: 500; overflow-x: auto; white-space: pre-wrap; }
+.nbody p.w { background: var(--ng-bg); border-left: 4px solid var(--ng); border-radius: 6px; padding: 8px 10px; font-size: 14px; }
+.nbody p.w b { color: var(--ng); margin-right: 6px; }
+.nbody .tw { overflow-x: auto; margin: 8px 0; }
+.nbody table { border-collapse: collapse; width: 100%; font-size: 13.5px; background: var(--surface); }
+.nbody th, .nbody td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; line-height: 1.5; }
+.nbody th { background: var(--bg); font-weight: 700; }
 .expl p.report { font-size: 12px; margin-top: 6px; }
 .expl p.report a { color: var(--muted); }
 .modal textarea { width: 100%; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--bg); color: var(--ink); resize: vertical; }
@@ -300,6 +321,7 @@ h1, h2, h3, p { margin: 0; }
     <div class="start">
       <button class="btn primary" id="goToday"><span class="t" id="todayTitle">今日の練習を始める</span><span class="s" id="todaySub"></span></button>
       <button class="btn line" id="goCat"><span class="t">分野別に練習</span><span class="s">苦手な分野だけをまとめて解く</span></button>
+      <button class="btn line" id="goNotes"><span class="t">まとめノート</span><span class="s">公式・数値・ひっかけどころを分野ごとに</span></button>
       <button class="btn line" id="goExam"><span class="t">本番形式（回を選んで50問）</span><span class="s">解き終わってから採点。合格ラインは30問（60点）</span></button>
       <button class="btn line" id="goWrong"><span class="t">間違えた問題を復習</span><span class="s" id="wrongSub"></span></button>
       <p class="err" id="loadErr" hidden></p>
@@ -348,6 +370,13 @@ h1, h2, h3, p { margin: 0; }
     <div class="cats" id="catList"></div>
   </section>
 
+  <!-- NOTES -->
+  <section id="noteView" class="wrap" hidden>
+    <div class="bar-top"><button class="tbtn" data-home>‹ ホーム</button><div class="mid">まとめノート</div><span style="width:78px"></span></div>
+    <p class="small">計算の手順や、覚える数値、まちがえやすい点をまとめています。問題の解説の下からも開けます。</p>
+    <div class="nlist" id="noteList"></div>
+  </section>
+
   <!-- EXAM PICKER -->
   <section id="examView" class="wrap" hidden>
     <div class="bar-top"><button class="tbtn" data-home>‹ ホーム</button><div class="mid">本番形式</div><span style="width:78px"></span></div>
@@ -379,6 +408,11 @@ h1, h2, h3, p { margin: 0; }
     <button class="icon-btn" id="zoomIn" aria-label="拡大">+</button>
   </div>
   <div class="body" id="diagBody"><img id="diagImg" alt="配線図"></div>
+</div>
+
+<div class="overlay" id="notePage" hidden>
+  <div class="hd"><button class="tbtn" id="noteClose">‹ 戻る</button></div>
+  <div class="nbody" id="noteBody"></div>
 </div>
 
 <div class="overlay" id="review" hidden>
@@ -652,7 +686,7 @@ h1, h2, h3, p { margin: 0; }
   }
 
   /* ---------- views ---------- */
-  var views = ['home', 'catView', 'examView', 'quizView', 'resultView'];
+  var views = ['home', 'catView', 'examView', 'noteView', 'quizView', 'resultView'];
   var curView = 'home', navDepth = 0, navSkip = false;
   function setView(id) {
     views.forEach(function (v) { $('#' + v).hidden = v !== id; });
@@ -928,6 +962,17 @@ h1, h2, h3, p { margin: 0; }
         fl.textContent = '※ 確認中の解説です。図や写真の読み取りを、まだ確かめきれていません。（' + ex.flag + '）正解は公式のものです。';
         eb.appendChild(fl);
       }
+      var rel = notesByG[q.g];
+      if (rel && rel.length) {
+        var nl = document.createElement('p'); nl.className = 'notelink';
+        nl.appendChild(document.createTextNode('関連ノート：'));
+        rel.forEach(function (n) {
+          var nb = document.createElement('button'); nb.textContent = n.title + ' ›';
+          nb.onclick = function () { openNote(n); };
+          nl.appendChild(nb);
+        });
+        eb.appendChild(nl);
+      }
       if (REPO) {
         var rp = document.createElement('p'); rp.className = 'report';
         var ra = document.createElement('a'); ra.target = '_blank'; ra.rel = 'noopener'; ra.textContent = 'この解説・問題の誤りを連絡する';
@@ -1127,10 +1172,11 @@ h1, h2, h3, p { margin: 0; }
   }
   function pushOverlay() { try { history.pushState({ o: 1 }, ''); } catch (e) {} }
   function closeOverlays() {
-    var id = !$('#diagram').hidden ? 'diagram' : (!$('#review').hidden ? 'review' : '');
+    var OVS = ['notePage', 'diagram', 'review'], id = '';
+    OVS.some(function (x) { if (!$('#' + x).hidden) { id = x; return true; } return false; });
     if (!id) return false;
     $('#' + id).hidden = true;
-    document.body.style.overflow = ($('#diagram').hidden && $('#review').hidden) ? '' : 'hidden';
+    document.body.style.overflow = OVS.every(function (x) { return $('#' + x).hidden; }) ? '' : 'hidden';
     return true;
   }
   function backOverlay() { if (history.state && history.state.o) history.back(); else closeOverlays(); }
@@ -1153,6 +1199,59 @@ h1, h2, h3, p { margin: 0; }
     openModal('<h3>学習の記録を消しますか？</h3><p class="small">連続日数、カレンダー、復習の記録、ポイントとバッジがすべて消えます。元に戻せません。</p><div class="acts"><button class="btn line" id="mBack"><span class="t">やめておく</span></button><button class="btn primary" id="mOk"><span class="t">消す</span></button></div>');
     $('#mBack').onclick = closeModal;
     $('#mOk').onclick = function () { state = { v: 1, days: {}, cards: {}, goal: 5, exam: '', scores: {}, xp: 0, badges: {}, cb: 0 }; save(); applyPtsMode(); calMonth = null; closeModal(); renderHome(); };
+  };
+
+  /* ---------- study notes ---------- */
+  var notes = [], notesByG = {};
+  function loadNotes() {
+    return getJSON('data/notes.json').then(function (d) {
+      notes = d.notes || []; notesByG = {};
+      notes.forEach(function (n) { (n.gids || []).forEach(function (g) { (notesByG[g] = notesByG[g] || []).push(n); }); });
+    }).catch(function () { /* notes are optional */ });
+  }
+  function mk(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+  function openNote(n) {
+    var host = $('#noteBody'); host.innerHTML = '';
+    host.appendChild(mk('h2', n.title));
+    if (n.lead) host.appendChild(mk('p', n.lead, 'lead'));
+    n.blocks.forEach(function (b) {
+      if (b.t === 'h') host.appendChild(mk('h3', b.x));
+      else if (b.t === 'p') host.appendChild(mk('p', b.x));
+      else if (b.t === 'f') { var f = mk('div', null, 'f'); b.x.forEach(function (l) { f.appendChild(mk('div', l)); }); host.appendChild(f); }
+      else if (b.t === 'w') { var w = mk('p', null, 'w'); w.appendChild(mk('b', '注意')); w.appendChild(document.createTextNode(b.x)); host.appendChild(w); }
+      else if (b.t === 'tbl') {
+        var wrap = mk('div', null, 'tw'), t = document.createElement('table');
+        b.rows.forEach(function (r, i) { var tr = document.createElement('tr'); r.forEach(function (c) { tr.appendChild(mk(i ? 'td' : 'th', c)); }); t.appendChild(tr); });
+        wrap.appendChild(t); host.appendChild(wrap);
+      }
+    });
+    $('#notePage').hidden = false; document.body.style.overflow = 'hidden';
+    host.scrollTo(0, 0);
+    pushOverlay();
+  }
+  $('#noteClose').onclick = backOverlay;
+  function renderNotes() {
+    var host = $('#noteList'); host.innerHTML = '';
+    if (!notes.length) { host.appendChild(mk('p', 'ノートを読み込めませんでした。電波のよい所で、もう一度開いてください。', 'small')); return; }
+    notes.forEach(function (n) {
+      var c = mk('div', null, 'card ncard');
+      c.appendChild(mk('h2', n.title));
+      c.appendChild(mk('p', n.lead, 'lead'));
+      var acts = mk('div', null, 'acts');
+      var rd = mk('button', '読む', 'chip'); rd.onclick = function () { openNote(n); };
+      acts.appendChild(rd);
+      var pool = (n.gids || []).filter(function (g) { return !meta || meta.groups[g]; });
+      if (pool.length) {
+        var pr = mk('button', '関連の問題を解く（' + pool.length + '問）', 'chip');
+        pr.onclick = function () { withMeta(function () { startPractice(pool, Math.max(state.goal, 5)); }); };
+        acts.appendChild(pr);
+      }
+      c.appendChild(acts); host.appendChild(c);
+    });
+  }
+  $('#goNotes').onclick = function () {
+    var go = function () { renderNotes(); show('noteView'); };
+    if (notes.length) withMeta(go); else loadNotes().then(function () { withMeta(go); });
   };
 
   /* ---------- backup: export / import ---------- */
@@ -1272,6 +1371,7 @@ h1, h2, h3, p { margin: 0; }
   /* ---------- boot ---------- */
   renderHome();
   ensureMeta().then(renderHome).catch(function () { /* buttons retry on tap */ });
+  loadNotes();
 })();
 </script>
 

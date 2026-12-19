@@ -2,8 +2,8 @@
    - app files (index, meta, explanations): network first, so updates arrive; cached copy when offline
    - questions and diagrams: cached copy first, refreshed in the background
    Bump SHELL when the list of app files changes. The 'denko2-data' cache is never deleted automatically. */
-var SHELL = 'denko2-shell-v1', DATA = 'denko2-data';
-var CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'data/meta.json', 'data/expl.json'];
+var SHELL = 'denko2-shell-v2', DATA = 'denko2-data';
+var CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'data/meta.json', 'data/expl.json', 'data/notes.json'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(SHELL).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); }));
